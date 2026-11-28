@@ -201,7 +201,7 @@ export default function FlightList({ flights, airports, selectedId, onSelect, im
                         </a>
                       ) : '—'}
                     </td>
-                    <td title={aircraftName(f.type)}>{f.type}</td>
+                    <td title={aircraftName(f.type)}>{f.type || '—'}</td>
                     <td>
                       <span className="seat">
                         <span className="mono">{f.seat || '—'}</span>
