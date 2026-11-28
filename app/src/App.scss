@@ -1,7 +1,7 @@
 /* ---------- brand / header over the globe ---------- */
 .brand {
   position: fixed;
-  top: 18px;
+  top: calc(18px + env(safe-area-inset-top, 0px));
   left: 20px;
   z-index: 6;
   display: flex;
@@ -216,7 +216,7 @@
 
 @media (max-width: 768px) {
   .brand {
-    top: 12px;
+    top: calc(12px + env(safe-area-inset-top, 0px));
     left: 12px;
     padding-right: 12px;
 

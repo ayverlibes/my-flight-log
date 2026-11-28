@@ -4,6 +4,7 @@ import StatsPanel from './components/StatsPanel';
 import FlightList from './components/FlightList';
 import { AirportPanel, FlightPanel } from './components/DetailPanel';
 import ImportDialog from './components/ImportDialog';
+import InstallHint from './components/InstallHint';
 import { buildFlights, loadBaseLogbook, rowKey } from './logbook/data';
 import { loadImported, saveImported, type ImportedData } from './logbook/storage';
 import { computeStats, flightsPerYear, formatDate } from './logbook/stats';
@@ -209,6 +210,7 @@ export default function App() {
 
       <main className="sheet">
         <div className="handle" aria-hidden="true" />
+        <InstallHint />
 
         <nav className="timeline" aria-label="Filter and replay">
           <div className="years" role="tablist">

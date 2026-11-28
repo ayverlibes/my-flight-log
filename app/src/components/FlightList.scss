@@ -6,7 +6,7 @@
 
 .list-toolbar {
   position: sticky;
-  top: 0;
+  top: env(safe-area-inset-top, 0px);
   z-index: 4;
   display: flex;
   align-items: center;
@@ -88,7 +88,7 @@
 
   th {
     position: sticky;
-    top: 60px;
+    top: calc(60px + env(safe-area-inset-top, 0px));
     z-index: 3;
     background: var(--panel-solid);
     border-bottom: 1px solid var(--line);

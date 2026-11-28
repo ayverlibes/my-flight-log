@@ -1,6 +1,6 @@
 .detail {
   position: fixed;
-  top: 84px;
+  top: calc(84px + env(safe-area-inset-top, 0px));
   left: 20px;
   z-index: 5;
   width: 360px;

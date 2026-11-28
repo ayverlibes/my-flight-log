@@ -58,7 +58,7 @@ export function FlightPanel({ flight: f, airports, position, onPrev, onNext, onC
         <div>
           <dt>Aircraft</dt>
           <dd>
-            {aircraftName(f.type)}
+            {f.type ? aircraftName(f.type) : '—'}
             {f.tail && (
               <> · <a href={`https://www.flightradar24.com/data/aircraft/${f.tail}`} target="_blank" rel="noreferrer">{f.tail}</a></>
             )}

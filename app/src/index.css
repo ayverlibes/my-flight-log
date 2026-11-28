@@ -60,3 +60,17 @@ select:focus-visible {
 ::selection {
   background: rgba(94, 234, 212, 0.3);
 }
+
+/* Home-screen app on iPhone: the page runs under a translucent status bar.
+   This strip keeps scrolled content from showing through behind the clock and battery. */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--sheet);
+  z-index: 50;
+  pointer-events: none;
+}

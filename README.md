@@ -42,6 +42,13 @@ A night-sky radar view of the logbook, built with React, TypeScript and [MapLibr
 
 No map API key is needed.
 
+### Install it on your phone
+
+The site is an installable web app. On iPhone: open it in **Safari**, tap **Share → Add to Home Screen**.
+It gets its own icon, opens full-screen, works offline for anything you've viewed, and updates itself
+whenever `main` is deployed. (On Android: Chrome menu → **Install app**.) Flights added inside the
+installed app are stored separately from Safari's.
+
 To run locally:
 ```
 yarn run dev
