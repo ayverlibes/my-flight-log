@@ -22,7 +22,7 @@ cd kml_utility && python3 build_airports.py
 
 A night-sky radar view of the logbook, built with React, TypeScript and [MapLibre](https://maplibre.org):
 
-- **3D globe** with satellite imagery (Esri), a dark "Night" map (CARTO), optional 3D terrain, a starfield and atmosphere.
+- **3D globe**: switch between a light Google-Maps-style "Map", "Satellite" imagery (Esri) and a dark "Radar" theme with glowing coastlines (your choice is remembered). Country outlines are bundled (Natural Earth); roads, parks, runways and place names stream from [OpenFreeMap](https://openfreemap.org) (OpenStreetMap). Optional 3D terrain, plus a starfield and atmosphere.
 - **Glowing great-circle routes** and pulsing airports; hover for details, click to select.
 - **Replay** every flight in date order, or scrub through them on the timeline.
 - **Click any flight** (on the globe, in the logbook, or in the stats) to fly the camera to it and open a flight card.

@@ -161,3 +161,14 @@
     justify-content: center;
   }
 }
+
+@media (max-width: 420px) {
+  .globe-controls .long {
+    display: none;
+  }
+
+  .segmented button,
+  .chip {
+    padding: 6px 10px;
+  }
+}

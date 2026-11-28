@@ -114,6 +114,21 @@ export default function App() {
     if (next) setSelection({ kind: 'flight', id: next.id });
   }
 
+  // keyboard: Esc closes the card, ←/→ step through flights
+  const stepRef = useRef(stepFlight);
+  stepRef.current = stepFlight;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName);
+      if (typing) return;
+      if (e.key === 'Escape') setSelection(null);
+      if (e.key === 'ArrowLeft') stepRef.current(-1);
+      if (e.key === 'ArrowRight') stepRef.current(1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const replayLeg = replay ? shown[Math.min(replay.index, shown.length - 1)] : null;
 
   return (
@@ -232,7 +247,7 @@ export default function App() {
         )}
 
         <footer className="credits">
-          Imagery © Esri · Night map © CARTO / OpenStreetMap · Terrain © Mapzen · Built with MapLibre
+          Map data © OpenStreetMap contributors via OpenFreeMap · Imagery © Esri · Outlines: Natural Earth · Terrain © Mapzen · Built with MapLibre
         </footer>
       </main>
     </>

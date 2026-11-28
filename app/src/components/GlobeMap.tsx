@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import maplibregl, { type GeoJSONSource, type StyleSpecification } from 'maplibre-gl';
+import maplibregl, { type GeoJSONSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { applyTheme, buildStyle, loadOutlines, PALETTES, THEMES, type Theme } from './mapStyle';
 import type { AirportMap, Flight } from '../logbook/types';
 import './GlobeMap.scss';
-
-export type Basemap = 'earth' | 'night';
 
 interface GlobeMapProps {
   flights: Flight[]; // flights currently shown (year filter applied)
@@ -18,75 +17,44 @@ interface GlobeMapProps {
   onClearSelection: () => void;
 }
 
-const COLORS = {
-  route: '#5eead4',
-  routeGlow: '#22d3ee',
-  selected: '#fbbf24',
-  airport: '#e0f2fe',
-  pulse: '#38bdf8',
-};
+const SELECTED = '#f59e0b';
 
 const HOME_VIEW = { center: [-35, 32] as [number, number], zoom: window.innerWidth < 768 ? 0.9 : 1.6 };
-
-const STYLE: StyleSpecification = {
-  version: 8,
-  projection: { type: 'globe' },
-  sky: {
-    'sky-color': '#0b1a3d',
-    'horizon-color': '#4a90e2',
-    'fog-color': '#0b1226',
-    'sky-horizon-blend': 0.6,
-    'horizon-fog-blend': 0.4,
-    'fog-ground-blend': 0.8,
-    'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 8, 0],
-  },
-  sources: {
-    satellite: {
-      type: 'raster',
-      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-      tileSize: 256,
-      maxzoom: 19,
-      attribution: 'Imagery © Esri, Maxar, Earthstar Geographics',
-    },
-    places: {
-      type: 'raster',
-      tiles: [
-        'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-      ],
-      tileSize: 256,
-      maxzoom: 19,
-    },
-    night: {
-      type: 'raster',
-      tiles: ['a', 'b', 'c', 'd'].map((s) => `https://${s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png`),
-      tileSize: 256,
-      maxzoom: 19,
-      attribution: '© OpenStreetMap contributors © CARTO',
-    },
-    terrain: {
-      type: 'raster-dem',
-      tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-      encoding: 'terrarium',
-      tileSize: 256,
-      maxzoom: 14,
-      attribution: 'Terrain: Mapzen / AWS Open Data',
-    },
-  },
-  layers: [
-    { id: 'background', type: 'background', paint: { 'background-color': '#050914' } },
-    { id: 'satellite', type: 'raster', source: 'satellite', paint: { 'raster-brightness-max': 0.85, 'raster-saturation': 0.1 } },
-    { id: 'places', type: 'raster', source: 'places', paint: { 'raster-opacity': 0.75 } },
-    { id: 'night', type: 'raster', source: 'night', layout: { visibility: 'none' } },
-  ],
-};
 
 type Feature = GeoJSON.Feature<GeoJSON.Geometry, Record<string, string | number>>;
 const collection = (features: Feature[]): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features });
 
+const wrapLon = (lon: number) => ((((lon + 180) % 360) + 360) % 360) - 180;
+
+/** Splits a continuous (unwrapped) path where it crosses the ±180° meridian, so the map
+ *  doesn't draw a loop around the globe for trans-Pacific flights. */
+function splitAtAntimeridian(path: [number, number][]): [number, number][][] {
+  const parts: [number, number][][] = [[]];
+  for (let i = 0; i < path.length; i++) {
+    const [lon, lat] = path[i];
+    if (i > 0) {
+      const [pLon, pLat] = path[i - 1];
+      const band = (l: number) => Math.floor((l + 180) / 360);
+      if (band(pLon) !== band(lon)) {
+        // the meridian line being crossed, in the same unwrapped space as the path
+        const boundary = band(pLon) * 360 - 180 + (lon > pLon ? 360 : 0);
+        const t = (boundary - pLon) / (lon - pLon);
+        const cLat = pLat + (lat - pLat) * t;
+        const side = lon > pLon ? 180 : -180;
+        parts[parts.length - 1].push([side, cLat]);
+        parts.push([[-side, cLat]]);
+      }
+    }
+    parts[parts.length - 1].push([wrapLon(lon), lat]);
+  }
+  return parts.filter((p) => p.length > 1);
+}
+
 function routeFeature(f: Flight, path = f.path): Feature {
+  const parts = splitAtAntimeridian(path);
   return {
     type: 'Feature',
-    geometry: { type: 'LineString', coordinates: path },
+    geometry: parts.length === 1 ? { type: 'LineString', coordinates: parts[0] } : { type: 'MultiLineString', coordinates: parts },
     properties: { id: f.id, label: `${f.code} · ${f.origin} → ${f.destination} · ${f.date}` },
   };
 }
@@ -101,7 +69,14 @@ export default function GlobeMap(props: GlobeMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [ready, setReady] = useState(false);
-  const [basemap, setBasemap] = useState<Basemap>('earth');
+  const [theme, setTheme] = useState<Theme>(() => {
+    try {
+      const saved = localStorage.getItem('globe-theme');
+      return THEMES.some((t) => t.key === saved) ? (saved as Theme) : 'map';
+    } catch {
+      return 'map';
+    }
+  });
   const [terrain, setTerrain] = useState(false);
   const spinning = useRef(true);
   // keep the latest callbacks for map event handlers registered once
@@ -112,7 +87,7 @@ export default function GlobeMap(props: GlobeMapProps) {
   useEffect(() => {
     const map = new maplibregl.Map({
       container: container.current!,
-      style: STYLE,
+      style: buildStyle('map'),
       center: HOME_VIEW.center,
       zoom: HOME_VIEW.zoom,
       maxPitch: 75,
@@ -128,6 +103,7 @@ export default function GlobeMap(props: GlobeMapProps) {
     const hover = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'map-tooltip', offset: 12 });
 
     map.on('load', () => {
+      loadOutlines(map).catch((e) => console.error('Could not load country outlines', e));
       map.addSource('routes', { type: 'geojson', data: collection([]), lineMetrics: true });
       map.addSource('selected', { type: 'geojson', data: collection([]), lineMetrics: true });
       map.addSource('airports', { type: 'geojson', data: collection([]) });
@@ -135,31 +111,31 @@ export default function GlobeMap(props: GlobeMapProps) {
 
       const line = { 'line-join': 'round', 'line-cap': 'round' } as const;
       map.addLayer({ id: 'routes-glow', type: 'line', source: 'routes', layout: line,
-        paint: { 'line-color': COLORS.routeGlow, 'line-width': 7, 'line-blur': 6, 'line-opacity': 0.35 } });
+        paint: { 'line-color': PALETTES.map.routeGlow, 'line-width': 7, 'line-blur': 6, 'line-opacity': PALETTES.map.routeGlowOpacity } });
       map.addLayer({ id: 'routes', type: 'line', source: 'routes', layout: line,
-        paint: { 'line-color': COLORS.route, 'line-width': 1.6, 'line-opacity': 0.9 } });
+        paint: { 'line-color': PALETTES.map.route, 'line-width': 1.8, 'line-opacity': 0.9 } });
       map.addLayer({ id: 'routes-hit', type: 'line', source: 'routes', layout: line,
         paint: { 'line-color': '#000', 'line-width': 14, 'line-opacity': 0 } });
       map.addLayer({ id: 'selected-glow', type: 'line', source: 'selected', layout: line,
-        paint: { 'line-color': COLORS.selected, 'line-width': 12, 'line-blur': 8, 'line-opacity': 0.55 } });
+        paint: { 'line-color': SELECTED, 'line-width': 12, 'line-blur': 8, 'line-opacity': 0.55 } });
       map.addLayer({ id: 'selected', type: 'line', source: 'selected', layout: line,
         paint: {
           'line-width': 3,
-          'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, '#fde68a', 1, COLORS.selected],
+          'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, '#fbbf24', 1, SELECTED],
         } });
       map.addLayer({ id: 'airports-pulse', type: 'circle', source: 'airports',
-        paint: { 'circle-color': COLORS.pulse, 'circle-radius': 6, 'circle-opacity': 0.4, 'circle-pitch-alignment': 'map' } });
+        paint: { 'circle-color': PALETTES.map.pulse, 'circle-radius': 6, 'circle-opacity': 0.4, 'circle-pitch-alignment': 'map' } });
       map.addLayer({ id: 'airports', type: 'circle', source: 'airports',
         paint: {
-          'circle-color': ['case', ['==', ['get', 'selected'], 1], COLORS.selected, COLORS.airport],
+          'circle-color': ['case', ['==', ['get', 'selected'], 1], SELECTED, PALETTES.map.airport],
           'circle-radius': ['interpolate', ['linear'], ['get', 'visits'], 1, 3.5, 30, 7],
-          'circle-stroke-color': '#0b1226',
+          'circle-stroke-color': PALETTES.map.airportStroke,
           'circle-stroke-width': 2,
         } });
       map.addLayer({ id: 'head-glow', type: 'circle', source: 'head',
-        paint: { 'circle-color': '#fff', 'circle-radius': 14, 'circle-blur': 1, 'circle-opacity': 0.8 } });
+        paint: { 'circle-color': SELECTED, 'circle-radius': 14, 'circle-blur': 1, 'circle-opacity': 0.7 } });
       map.addLayer({ id: 'head', type: 'circle', source: 'head',
-        paint: { 'circle-color': '#fff', 'circle-radius': 4 } });
+        paint: { 'circle-color': '#fff', 'circle-radius': 4, 'circle-stroke-color': SELECTED, 'circle-stroke-width': 2 } });
 
       // interactions
       map.on('click', 'airports', (e) => {
@@ -239,7 +215,7 @@ export default function GlobeMap(props: GlobeMapProps) {
         const n = Math.max(2, Math.ceil(current.path.length * replay.progress));
         const path = current.path.slice(0, n);
         partial = [routeFeature(current, path)];
-        head = [{ type: 'Feature', geometry: { type: 'Point', coordinates: path[path.length - 1] }, properties: {} }];
+        head = [{ type: 'Feature', geometry: { type: 'Point', coordinates: [wrapLon(path[path.length - 1][0]), path[path.length - 1][1]] }, properties: {} }];
       }
     }
     (map.getSource('routes') as GeoJSONSource).setData(collection([...shown.map((f) => routeFeature(f)), ...partial]));
@@ -270,8 +246,8 @@ export default function GlobeMap(props: GlobeMapProps) {
     (map.getSource('selected') as GeoJSONSource).setData(collection(selectedFlight ? [routeFeature(selectedFlight)] : []));
     if (selectedFlight) {
       spinning.current = false;
-      const mid = selectedFlight.path[Math.floor(selectedFlight.path.length / 2)];
-      map.flyTo({ center: mid, zoom: zoomForDistance(selectedFlight.distance), pitch: 25, bearing: 0, duration: 2200, essential: true });
+      const [mLon, mLat] = selectedFlight.path[Math.floor(selectedFlight.path.length / 2)];
+      map.flyTo({ center: [wrapLon(mLon), mLat], zoom: zoomForDistance(selectedFlight.distance), pitch: 25, bearing: 0, duration: 2200, essential: true });
     }
   }, [selectedFlight, ready]);
 
@@ -289,28 +265,32 @@ export default function GlobeMap(props: GlobeMapProps) {
     const map = mapRef.current;
     if (!map || !ready || !replayLeg) return;
     spinning.current = false;
-    const mid = replayLeg.path[Math.floor(replayLeg.path.length / 2)];
-    map.easeTo({ center: mid, zoom: Math.min(zoomForDistance(replayLeg.distance), 4), pitch: 0, bearing: 0, duration: 900 });
+    const [mLon, mLat] = replayLeg.path[Math.floor(replayLeg.path.length / 2)];
+    map.easeTo({ center: [wrapLon(mLon), mLat], zoom: Math.min(zoomForDistance(replayLeg.distance), 4), pitch: 0, bearing: 0, duration: 900 });
   }, [replayLeg, ready]);
 
-  // ---- basemap + terrain toggles ----
+  // ---- theme + terrain toggles ----
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    const earth = basemap === 'earth' ? 'visible' : 'none';
-    map.setLayoutProperty('satellite', 'visibility', earth);
-    map.setLayoutProperty('places', 'visibility', earth);
-    map.setLayoutProperty('night', 'visibility', basemap === 'night' ? 'visible' : 'none');
-  }, [basemap, ready]);
+    applyTheme(map, theme);
+    try {
+      localStorage.setItem('globe-theme', theme);
+    } catch {
+      /* storage unavailable (private mode) – the choice just isn't remembered */
+    }
+  }, [theme, ready]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
     if (terrain) {
       map.setTerrain({ source: 'terrain', exaggeration: 1.4 });
+      map.setLayoutProperty('hillshade', 'visibility', 'visible');
       if (map.getPitch() < 30) map.easeTo({ pitch: 55, duration: 1200 });
     } else {
       map.setTerrain(null);
+      map.setLayoutProperty('hillshade', 'visibility', 'none');
     }
   }, [terrain, ready]);
 
@@ -324,12 +304,15 @@ export default function GlobeMap(props: GlobeMapProps) {
       <div className="globe-stars" aria-hidden="true" />
       <div ref={container} className="globe-canvas" />
       <div className="globe-controls" role="toolbar" aria-label="Map options">
-        <div className="segmented">
-          <button className={basemap === 'earth' ? 'on' : ''} onClick={() => setBasemap('earth')}>Earth</button>
-          <button className={basemap === 'night' ? 'on' : ''} onClick={() => setBasemap('night')}>Night</button>
+        <div className="segmented" role="radiogroup" aria-label="Map style">
+          {THEMES.map((t) => (
+            <button key={t.key} role="radio" aria-checked={theme === t.key} className={theme === t.key ? 'on' : ''} onClick={() => setTheme(t.key)}>
+              {t.label}
+            </button>
+          ))}
         </div>
         <button className={`chip ${terrain ? 'on' : ''}`} onClick={() => setTerrain(!terrain)} aria-pressed={terrain}>
-          ⛰ 3D terrain
+          ⛰ <span className="long">3D </span>Terrain
         </button>
         <button className="chip" onClick={resetView}>⟲ Reset</button>
       </div>

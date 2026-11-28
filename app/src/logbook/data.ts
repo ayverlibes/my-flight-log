@@ -1,5 +1,6 @@
 import Papa from 'papaparse';
 import type { Airport, AirportMap, Flight, SeatClass } from './types';
+import { aircraftName, airlineName } from './names';
 
 interface CsvRow {
   DATE: string;
@@ -109,8 +110,8 @@ export async function loadLogbook(): Promise<{ flights: Flight[]; airports: Airp
       seatPosition: seatPos,
       path: greatCirclePath(origin, destination),
       search: [
-        code, row.ORIGIN, row.DESTINATION, origin.city, destination.city, origin.country, destination.country,
-        row.DATE, row.TAIL, row.TYPE, seatNum,
+        code, airlineName(row.AIRLINE), row.ORIGIN, row.DESTINATION, origin.city, destination.city, origin.country,
+        destination.country, row.DATE, row.TAIL, row.TYPE, aircraftName(row.TYPE), seatNum,
       ].join(' ').toLowerCase(),
     });
   });

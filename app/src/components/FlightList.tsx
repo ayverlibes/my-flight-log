@@ -78,7 +78,7 @@ export default function FlightList({ flights, airports, selectedId, onSelect }: 
           <span aria-hidden="true">⌕</span>
           <input
             type="search"
-            placeholder="Search flights, airports, cities, aircraft…"
+            placeholder="Search flights, airlines, airports, cities, aircraft…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
