@@ -287,11 +287,26 @@
 }
 
 @media (max-width: 768px) {
+  /* docked just above the map controls, leaving the globe visible */
   .detail {
-    top: 72px;
+    top: auto;
+    bottom: calc(30vh + 64px);
     left: 12px;
     right: 12px;
     width: auto;
-    max-height: calc(70vh - 140px);
+    max-height: 36vh;
+    padding: 12px 14px;
+    border-radius: 14px;
+
+    > header h2 { font-size: 1rem; }
+    .logo { width: 28px; height: 28px; }
+    .iata { width: 40px; height: 40px; font-size: 0.85rem; }
+    .route { margin: 10px 0 6px; }
+    .route b { font-size: 1.2rem; }
+    .arc { height: 28px; margin-top: 10px; }
+    .facts-grid { gap: 8px 12px; margin-top: 8px; }
+    .facts-grid dd.big { font-size: 1.1rem; }
+    h3 { margin: 12px 0 6px; }
+    footer { margin-top: 10px; padding-top: 8px; }
   }
 }

@@ -153,6 +153,11 @@
 }
 
 @media (max-width: 768px) {
+  /* pinch to zoom on phones; the buttons would sit under the header */
+  .maplibregl-ctrl-top-right {
+    display: none;
+  }
+
   .globe-controls {
     top: auto;
     bottom: calc(30vh + 12px);
