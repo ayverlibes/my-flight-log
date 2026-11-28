@@ -12,13 +12,12 @@ interface FlightPanelProps {
   onNext: () => void;
   onClose: () => void;
   onSelectAirport: (iata: string) => void;
-  /** Only for flights added in this browser. */
-  onRemove?: () => void;
+  onDelete: () => void;
 }
 
 const seatSide: Record<string, string> = { W: 'Window', M: 'Middle', A: 'Aisle' };
 
-export function FlightPanel({ flight: f, airports, position, onPrev, onNext, onClose, onSelectAirport, onRemove }: FlightPanelProps) {
+export function FlightPanel({ flight: f, airports, position, onPrev, onNext, onClose, onSelectAirport, onDelete }: FlightPanelProps) {
   const from = airports[f.origin];
   const to = airports[f.destination];
   const status = flightStatus(f);
@@ -73,12 +72,21 @@ export function FlightPanel({ flight: f, airports, position, onPrev, onNext, onC
         </div>
       </dl>
 
-      {onRemove && (
-        <p className="added-note">
-          Added in this browser ·{' '}
-          <button onClick={() => window.confirm(`Remove ${f.code} on ${f.date}?`) && onRemove()}>Remove</button>
-        </p>
-      )}
+      <p className="added-note">
+        {f.imported && <>Added on this device · </>}
+        <button
+          onClick={() =>
+            window.confirm(
+              f.imported
+                ? `Delete ${f.code} (${f.origin} → ${f.destination}, ${f.date})?`
+                : `Delete ${f.code} (${f.origin} → ${f.destination}, ${f.date}) from your logbook on this device?\n\n` +
+                    'You can restore it under Add flights → Changes. To remove it for everyone, download the logbook there and publish it.',
+            ) && onDelete()
+          }
+        >
+          Delete flight
+        </button>
+      </p>
 
       <footer>
         <button onClick={onPrev} disabled={position.index <= 0}>← Previous</button>

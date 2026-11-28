@@ -45,11 +45,11 @@ interface FlightListProps {
   airports: AirportMap;
   selectedId: string | null;
   onSelect: (id: string) => void;
-  importedCount: number;
+  changeCount: number;
   onAddFlights: (tab: 'form' | 'csv' | 'imported') => void;
 }
 
-export default function FlightList({ flights, airports, selectedId, onSelect, importedCount, onAddFlights }: FlightListProps) {
+export default function FlightList({ flights, airports, selectedId, onSelect, changeCount, onAddFlights }: FlightListProps) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'date', dir: -1 });
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
@@ -91,11 +91,9 @@ export default function FlightList({ flights, airports, selectedId, onSelect, im
           {rows.length === flights.length ? `${rows.length} flights` : `${rows.length} of ${flights.length}`}
         </span>
         <div className="list-actions">
-          {importedCount > 0 && (
-            <button className="ghost" onClick={() => onAddFlights('imported')} title="Flights added in this browser">
-              {importedCount} added here
-            </button>
-          )}
+          <button className="ghost" onClick={() => onAddFlights('imported')} title="Flights added or deleted on this device">
+            {changeCount > 0 ? `${changeCount} change${changeCount === 1 ? '' : 's'}` : 'Manage'}
+          </button>
           <button className="ghost" onClick={() => onAddFlights('csv')}>⤒ Upload CSV</button>
           <button className="add" onClick={() => onAddFlights('form')}>＋ Add flight</button>
         </div>
@@ -117,9 +115,15 @@ export default function FlightList({ flights, airports, selectedId, onSelect, im
         )}
       </div>
 
-      {rows.length === 0 && <p className="empty">No flights match “{query}”.</p>}
-
-      {mobile ? (
+      {flights.length === 0 ? (
+        <div className="empty-log">
+          <p>Your logbook is empty.</p>
+          <button className="add" onClick={() => onAddFlights('form')}>＋ Add a flight</button>
+          <button className="ghost" onClick={() => onAddFlights('csv')}>⤒ Upload a CSV</button>
+        </div>
+      ) : rows.length === 0 ? (
+        <p className="empty">No flights match “{query}”.</p>
+      ) : mobile ? (
         <ul className="cards">
           {rows.map((f) => {
             const status = flightStatus(f);

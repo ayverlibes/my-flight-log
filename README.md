@@ -37,6 +37,9 @@ A night-sky radar view of the logbook, built with React, TypeScript and [MapLibr
   Added flights are saved in your browser only; use **Download full logbook** and commit the file as
   `app/public/MyFlightLog.csv` to publish them for everyone.
 
+- **Delete flights**: open any flight and choose **Delete flight**; **Manage → Changes** lists what you've added and
+  deleted, with **Restore**, **Undo all changes** and **Delete all flights** (start an empty logbook). Like added flights,
+  deletions are kept on that device until you publish the downloaded logbook.
 - **Upcoming flights**: flights dated after today are listed and drawn dashed, but only count in the stats once they've flown.
   Flights without a logged delay show "no data" rather than "on time".
 

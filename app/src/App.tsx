@@ -6,7 +6,7 @@ import { AirportPanel, FlightPanel } from './components/DetailPanel';
 import ImportDialog from './components/ImportDialog';
 import InstallHint from './components/InstallHint';
 import { buildFlights, loadBaseLogbook, rowKey } from './logbook/data';
-import { loadImported, saveImported, type ImportedData } from './logbook/storage';
+import { EMPTY, loadImported, saveImported, type ImportedData } from './logbook/storage';
 import { computeStats, flightsPerYear, formatDate } from './logbook/stats';
 import type { AirportMap, CsvRow } from './logbook/types';
 import './App.scss';
@@ -30,13 +30,17 @@ export default function App() {
   }, []);
 
   const airports = useMemo<AirportMap>(() => ({ ...imported.airports, ...base?.airports }), [base, imported.airports]);
+  // published flights minus the ones deleted on this device
+  const deletedKeys = useMemo(() => new Set(imported.deleted), [imported.deleted]);
+  const baseRows = useMemo(() => (base?.rows ?? []).filter((r) => !deletedKeys.has(rowKey(r))), [base, deletedKeys]);
+  const deletedRows = useMemo(() => (base?.rows ?? []).filter((r) => deletedKeys.has(rowKey(r))), [base, deletedKeys]);
   const flights = useMemo(
-    () => (base ? buildFlights(base.rows, imported.rows, airports) : []),
-    [base, imported.rows, airports],
+    () => (base ? buildFlights(baseRows, imported.rows, airports) : []),
+    [base, baseRows, imported.rows, airports],
   );
   const allRows = useMemo(
-    () => [...(base?.rows ?? []), ...imported.rows].sort((a, b) => a.DATE.localeCompare(b.DATE)),
-    [base, imported.rows],
+    () => [...baseRows, ...imported.rows].sort((a, b) => a.DATE.localeCompare(b.DATE)),
+    [baseRows, imported.rows],
   );
   const existingKeys = useMemo(() => new Set(allRows.map(rowKey)), [allRows]);
   const home = useMemo(() => centreOf(Object.values(airports).filter((a) => flights.some((f) => f.origin === a.iata || f.destination === a.iata))), [airports, flights]);
@@ -47,10 +51,25 @@ export default function App() {
     setSelection(null); // ids of added flights shift when the list changes
     return saveImported(next);
   }
-  const addFlights = (rows: CsvRow[], used: AirportMap) =>
-    updateImported({ rows: [...imported.rows, ...rows], airports: { ...imported.airports, ...used } });
-  const removeFlight = (key: string) => updateImported({ ...imported, rows: imported.rows.filter((r) => rowKey(r) !== key) });
-  const clearImported = () => updateImported({ rows: [], airports: {} });
+  const addFlights = (rows: CsvRow[], used: AirportMap) => {
+    // re-adding a published flight that was deleted here just restores it
+    const restored = new Set(rows.map(rowKey).filter((k) => deletedKeys.has(k)));
+    return updateImported({
+      rows: [...imported.rows, ...rows.filter((r) => !restored.has(rowKey(r)))],
+      airports: { ...imported.airports, ...used },
+      deleted: imported.deleted.filter((k) => !restored.has(k)),
+    });
+  };
+  /** Added flights are dropped; published flights are remembered as deleted (hidden on this device). */
+  const deleteFlight = (key: string) =>
+    imported.rows.some((r) => rowKey(r) === key)
+      ? updateImported({ ...imported, rows: imported.rows.filter((r) => rowKey(r) !== key) })
+      : updateImported({ ...imported, deleted: [...new Set([...imported.deleted, key])] });
+  const restoreFlight = (key: string) => updateImported({ ...imported, deleted: imported.deleted.filter((k) => k !== key) });
+  /** Empty logbook: deletes every published flight and every added one. */
+  const deleteAll = () => updateImported({ rows: [], airports: {}, deleted: (base?.rows ?? []).map(rowKey) });
+  /** Back to the published logbook. */
+  const undoAll = () => updateImported(EMPTY);
 
   const years = useMemo(() => [...new Set(flights.map((f) => f.year))].reverse(), [flights]);
   const shown = useMemo(() => (year ? flights.filter((f) => f.year === year) : flights), [flights, year]);
@@ -180,7 +199,7 @@ export default function App() {
           <p>
             {flown.length
               ? `${flown.length} flights · ${flown[0].year}–${flown[flown.length - 1].year}${upcomingCount ? ` · ${upcomingCount} upcoming` : ''}`
-              : error ? 'Offline' : 'Acquiring signal…'}
+              : error ? 'Offline' : base ? 'No flights logged yet' : 'Acquiring signal…'}
           </p>
         </div>
       </header>
@@ -194,7 +213,7 @@ export default function App() {
           onNext={() => stepFlight(1)}
           onClose={clearSelection}
           onSelectAirport={selectAirport}
-          onRemove={selectedFlight.imported ? () => removeFlight(selectedFlight.key) : undefined}
+          onDelete={() => deleteFlight(selectedFlight.key)}
         />
       )}
       {selectedAirport && (
@@ -278,7 +297,7 @@ export default function App() {
               airports={airports}
               selectedId={selectedFlight?.id ?? null}
               onSelect={selectFlight}
-              importedCount={imported.rows.length}
+              changeCount={imported.rows.length + imported.deleted.length}
               onAddFlights={(tab) => setImportOpen(tab)}
             />
           </>
@@ -295,11 +314,14 @@ export default function App() {
         initialTab={importOpen || 'form'}
         existingKeys={existingKeys}
         imported={imported.rows}
+        deleted={deletedRows}
         allRows={allRows}
         onClose={() => setImportOpen(false)}
         onAdd={addFlights}
-        onRemove={removeFlight}
-        onClearAll={clearImported}
+        onRemove={deleteFlight}
+        onRestore={restoreFlight}
+        onDeleteAll={deleteAll}
+        onUndoAll={undoAll}
       />
     </>
   );

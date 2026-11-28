@@ -199,9 +199,16 @@
     }
 
     .danger {
-      margin-right: auto;
       color: var(--bad);
       border-color: rgba(248, 113, 113, 0.4);
+      &:hover { border-color: var(--bad); }
+    }
+
+    .left-actions {
+      display: flex;
+      gap: 8px;
+      margin-right: auto;
+      flex-wrap: wrap;
     }
   }
 
@@ -369,5 +376,47 @@
   from {
     opacity: 0;
     transform: translateY(10px) scale(0.98);
+  }
+}
+
+.import-dialog .imported-pane {
+  h3 {
+    margin: 16px 0 8px;
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+
+  .imported-list.deleted li > span {
+    color: var(--ink-3);
+    text-decoration: line-through;
+  }
+
+  .imported-list button.restore {
+    color: var(--accent);
+    &:hover { color: var(--accent-strong); }
+  }
+
+  .empty-state {
+    padding: 14px;
+    font-size: 0.82rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .import-dialog footer {
+    flex-wrap: wrap;
+
+    .left-actions,
+    .primary {
+      width: 100%;
+    }
+  }
+
+  .import-dialog .imported-list li {
+    grid-template-columns: 88px 70px 1fr auto;
+    font-size: 0.78rem;
   }
 }

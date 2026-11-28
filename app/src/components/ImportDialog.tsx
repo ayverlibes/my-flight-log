@@ -14,11 +14,15 @@ interface ImportDialogProps {
   initialTab?: Tab;
   existingKeys: Set<string>;
   imported: CsvRow[];
+  /** published flights deleted on this device */
+  deleted: CsvRow[];
   allRows: CsvRow[];
   onClose: () => void;
   onAdd: (rows: CsvRow[], airports: AirportMap) => boolean;
   onRemove: (key: string) => void;
-  onClearAll: () => void;
+  onRestore: (key: string) => void;
+  onDeleteAll: () => void;
+  onUndoAll: () => void;
 }
 
 const EMPTY_FORM = {
@@ -44,7 +48,7 @@ interface Preview {
 }
 
 export default function ImportDialog(props: ImportDialogProps) {
-  const { open, initialTab = 'form', existingKeys, imported, allRows, onClose, onAdd, onRemove, onClearAll } = props;
+  const { open, initialTab = 'form', existingKeys, imported, deleted, allRows, onClose, onAdd, onRemove, onRestore, onDeleteAll, onUndoAll } = props;
   const ref = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<Tab>(initialTab);
   const [db, setDb] = useState<AirportMap | null>(null);
@@ -151,6 +155,8 @@ export default function ImportDialog(props: ImportDialogProps) {
   }
 
   const importedSorted = [...imported].sort((a, b) => b.DATE.localeCompare(a.DATE));
+  const deletedSorted = [...deleted].sort((a, b) => b.DATE.localeCompare(a.DATE));
+  const changes = imported.length + deleted.length;
 
   return (
     <dialog ref={ref} className="import-dialog" onClose={onClose} onCancel={onClose} aria-labelledby="import-title">
@@ -160,7 +166,7 @@ export default function ImportDialog(props: ImportDialogProps) {
       </header>
 
       <div className="tabs" role="tablist">
-        {([['form', 'Add a flight'], ['csv', 'Upload CSV'], ['imported', `Added here (${imported.length})`]] as [Tab, string][]).map(([k, label]) => (
+        {([['form', 'Add a flight'], ['csv', 'Upload CSV'], ['imported', `Changes (${changes})`]] as [Tab, string][]).map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => (setTab(k), setNotice(null))}>
             {label}
           </button>
@@ -299,11 +305,13 @@ export default function ImportDialog(props: ImportDialogProps) {
       {tab === 'imported' && (
         <div className="imported-pane">
           <p className="hint">
-            Flights you add are saved <b>in this browser only</b>, so other visitors won't see them yet. To publish them,
-            download the full logbook and replace <code>app/public/MyFlightLog.csv</code> in your repository.
+            Flights you add or delete are saved <b>on this device only</b>; other visitors still see the published logbook.
+            To publish your changes, download the full logbook and replace <code>kml_utility/MyFlightLog.csv</code> in your repository.
           </p>
+
+          <h3>Added ({imported.length})</h3>
           {importedSorted.length === 0 ? (
-            <p className="empty-state">Nothing added yet.</p>
+            <p className="empty-state">Nothing added on this device.</p>
           ) : (
             <ul className="imported-list">
               {importedSorted.map((r) => (
@@ -311,20 +319,55 @@ export default function ImportDialog(props: ImportDialogProps) {
                   <span className="mono">{r.DATE}</span>
                   <span className="mono">{r.AIRLINE}{r.FLIGHT}</span>
                   <span className="mono">{r.ORIGIN} → {r.DESTINATION}</span>
-                  <button onClick={() => onRemove(rowKey(r))} aria-label={`Remove ${r.AIRLINE}${r.FLIGHT} on ${r.DATE}`}>Remove</button>
+                  <button onClick={() => onRemove(rowKey(r))} aria-label={`Delete ${r.AIRLINE}${r.FLIGHT} on ${r.DATE}`}>Delete</button>
                 </li>
               ))}
             </ul>
           )}
+
+          <h3>Deleted ({deleted.length})</h3>
+          {deletedSorted.length === 0 ? (
+            <p className="empty-state">Nothing deleted. Open a flight on the globe or in the logbook to delete it.</p>
+          ) : (
+            <ul className="imported-list deleted">
+              {deletedSorted.map((r) => (
+                <li key={rowKey(r)}>
+                  <span className="mono">{r.DATE}</span>
+                  <span className="mono">{r.AIRLINE}{r.FLIGHT}</span>
+                  <span className="mono">{r.ORIGIN} → {r.DESTINATION}</span>
+                  <button className="restore" onClick={() => onRestore(rowKey(r))} aria-label={`Restore ${r.AIRLINE}${r.FLIGHT} on ${r.DATE}`}>Restore</button>
+                </li>
+              ))}
+            </ul>
+          )}
+
           <footer>
-            {imported.length > 0 && (
-              <button
-                className="danger"
-                onClick={() => window.confirm(`Remove all ${imported.length} flights added in this browser?`) && onClearAll()}
-              >
-                Remove all
-              </button>
-            )}
+            <div className="left-actions">
+              {allRows.length > 0 && (
+                <button
+                  className="danger"
+                  onClick={() =>
+                    window.confirm(
+                      `Delete all ${allRows.length} flights from your logbook on this device?\n\n` +
+                        'This starts an empty logbook here. Published flights can be brought back with “Undo all changes”; flights you added here are gone for good.',
+                    ) && onDeleteAll()
+                  }
+                >
+                  Delete all flights
+                </button>
+              )}
+              {changes > 0 && (
+                <button
+                  onClick={() =>
+                    window.confirm(
+                      'Undo all changes on this device? Deleted flights come back and flights you added here are removed.',
+                    ) && onUndoAll()
+                  }
+                >
+                  Undo all changes
+                </button>
+              )}
+            </div>
             <button className="primary" onClick={() => download('MyFlightLog.csv', toCsv(allRows))}>
               ⤓ Download full logbook ({allRows.length})
             </button>
