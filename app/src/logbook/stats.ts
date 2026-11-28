@@ -125,3 +125,6 @@ export function delayStatus(minutes: number) {
   if (minutes <= 60) return { tone: 'warn', icon: '▲', label: `Late ${formatMinutes(minutes)}` };
   return { tone: 'bad', icon: '■', label: `Late ${formatMinutes(minutes)}` };
 }
+
+/** Duration for display; blank durations (not logged and not computable) show as a dash. */
+export const formatDuration = (minutes: number) => (minutes > 0 ? formatMinutes(minutes) : '—');

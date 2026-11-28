@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import type { AirportMap, Flight } from '../logbook/types';
-import { delayStatus, formatDate, formatMinutes, nf, SEAT_CLASSES } from '../logbook/stats';
+import { delayStatus, formatDate, formatDuration, formatMinutes, nf, SEAT_CLASSES } from '../logbook/stats';
+import AirlineLogo from './AirlineLogo';
 import { aircraftName } from '../logbook/names';
 import './FlightList.scss';
 
@@ -43,9 +44,11 @@ interface FlightListProps {
   airports: AirportMap;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  importedCount: number;
+  onAddFlights: (tab: 'form' | 'csv' | 'imported') => void;
 }
 
-export default function FlightList({ flights, airports, selectedId, onSelect }: FlightListProps) {
+export default function FlightList({ flights, airports, selectedId, onSelect, importedCount, onAddFlights }: FlightListProps) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'date', dir: -1 });
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
@@ -86,6 +89,15 @@ export default function FlightList({ flights, airports, selectedId, onSelect }: 
         <span className="count">
           {rows.length === flights.length ? `${rows.length} flights` : `${rows.length} of ${flights.length}`}
         </span>
+        <div className="list-actions">
+          {importedCount > 0 && (
+            <button className="ghost" onClick={() => onAddFlights('imported')} title="Flights added in this browser">
+              {importedCount} added here
+            </button>
+          )}
+          <button className="ghost" onClick={() => onAddFlights('csv')}>⤒ Upload CSV</button>
+          <button className="add" onClick={() => onAddFlights('form')}>＋ Add flight</button>
+        </div>
         {mobile && (
           <select
             className="sort-select"
@@ -114,13 +126,13 @@ export default function FlightList({ flights, airports, selectedId, onSelect }: 
               <li key={f.id}>
                 <button className={`flight-card ${f.id === selectedId ? 'selected' : ''}`} onClick={() => onSelect(f.id)}>
                   <div className="top">
-                    <img src={`airlines/${f.airline}.png`} alt="" />
+                    <AirlineLogo code={f.airline} />
                     <b>{f.code}</b>
                     <span className="date">{formatDate(f.date)}</span>
                   </div>
                   <div className="mid">
                     <div><b>{f.origin}</b><span>{airports[f.origin]?.city}</span></div>
-                    <div className="line"><span>{formatMinutes(f.durationMinutes)}</span></div>
+                    <div className="line"><span>{formatDuration(f.durationMinutes)}</span></div>
                     <div className="right"><b>{f.destination}</b><span>{airports[f.destination]?.city}</span></div>
                   </div>
                   <div className="bottom">
@@ -162,14 +174,15 @@ export default function FlightList({ flights, airports, selectedId, onSelect }: 
                     title="Show on the globe"
                   >
                     <td className="flight">
-                      <img src={`airlines/${f.airline}.png`} alt="" />
+                      <AirlineLogo code={f.airline} />
                       {f.code}
+                      {f.imported && <span className="tag" title="Added in this browser">added</span>}
                     </td>
                     <td className="mono">{f.origin} <span className="sep">→</span> {f.destination}</td>
                     <td>{formatDate(f.date)}</td>
                     <td className="mono">{f.depart}</td>
                     <td className="mono">{f.arrive}</td>
-                    <td className="mono">{formatMinutes(f.durationMinutes)}</td>
+                    <td className="mono">{formatDuration(f.durationMinutes)}</td>
                     <td className={`status ${status.tone}`}>
                       <i aria-hidden="true">{status.icon}</i> {f.delayMinutes > 0 ? `+${formatMinutes(f.delayMinutes)}` : f.delayMinutes < 0 ? `−${formatMinutes(-f.delayMinutes)}` : '0m'}
                     </td>

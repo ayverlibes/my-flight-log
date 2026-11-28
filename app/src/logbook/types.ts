@@ -9,12 +9,17 @@ export interface Airport {
   continent: string;
   lat: number;
   lon: number;
+  tz?: string; // IANA time zone, e.g. America/New_York
 }
 
 export type AirportMap = Record<string, Airport>;
 
 export interface Flight {
   id: string;
+  /** Identity used to spot duplicates: date + flight + route. */
+  key: string;
+  /** Added in this browser via the import dialog (not part of the published CSV). */
+  imported: boolean;
   date: string; // YYYY-MM-DD
   year: string;
   airline: string;
@@ -39,3 +44,24 @@ export interface Flight {
   /** Lower-cased text used by the search box. */
   search: string;
 }
+
+/** One logbook row, in the same format as MyFlightLog.csv. */
+export interface CsvRow {
+  DATE: string;
+  AIRLINE: string;
+  FLIGHT: string;
+  ORIGIN: string;
+  DESTINATION: string;
+  DEPART: string;
+  ARRIVE: string;
+  DELAY: string;
+  TIME: string;
+  DISTANCE: string;
+  TAIL: string;
+  TYPE: string;
+  SEAT: string;
+}
+
+export const CSV_COLUMNS: (keyof CsvRow)[] = [
+  'DATE', 'AIRLINE', 'FLIGHT', 'ORIGIN', 'DESTINATION', 'DEPART', 'ARRIVE', 'DELAY', 'TIME', 'DISTANCE', 'TAIL', 'TYPE', 'SEAT',
+];

@@ -1,4 +1,5 @@
 import CountUp from './CountUp';
+import AirlineLogo from './AirlineLogo';
 import { BarList, SeatChart, YearChart } from './Charts';
 import type { Ranked, Stats } from '../logbook/stats';
 import { MOON_DISTANCE_MI, ON_TIME_THRESHOLD_MIN, formatDate, nf } from '../logbook/stats';
@@ -85,7 +86,7 @@ export default function StatsPanel(props: StatsPanelProps) {
           <BarList
             data={s.airlines}
             label={airlineName}
-            icon={(k) => <img src={`airlines/${k}.png`} alt="" />}
+            icon={(k) => <AirlineLogo code={k} />}
           />
         </Card>
         <Card title="Top aircraft">

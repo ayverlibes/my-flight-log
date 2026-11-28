@@ -310,3 +310,19 @@
     footer { margin-top: 10px; padding-top: 8px; }
   }
 }
+
+.detail .added-note {
+  margin: 14px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-3);
+
+  button {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--bad);
+    font: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+}

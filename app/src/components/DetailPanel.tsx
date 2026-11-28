@@ -1,5 +1,6 @@
 import type { AirportMap, Flight } from '../logbook/types';
-import { airportDetail, delayStatus, formatDate, formatMinutes, nf, SEAT_CLASSES } from '../logbook/stats';
+import { airportDetail, delayStatus, formatDate, formatDuration, nf, SEAT_CLASSES } from '../logbook/stats';
+import AirlineLogo from './AirlineLogo';
 import { aircraftName, airlineName } from '../logbook/names';
 import './DetailPanel.scss';
 
@@ -11,12 +12,13 @@ interface FlightPanelProps {
   onNext: () => void;
   onClose: () => void;
   onSelectAirport: (iata: string) => void;
+  /** Only for flights added in this browser. */
+  onRemove?: () => void;
 }
-
 
 const seatSide: Record<string, string> = { W: 'Window', M: 'Middle', A: 'Aisle' };
 
-export function FlightPanel({ flight: f, airports, position, onPrev, onNext, onClose, onSelectAirport }: FlightPanelProps) {
+export function FlightPanel({ flight: f, airports, position, onPrev, onNext, onClose, onSelectAirport, onRemove }: FlightPanelProps) {
   const from = airports[f.origin];
   const to = airports[f.destination];
   const status = delayStatus(f.delayMinutes);
@@ -25,7 +27,7 @@ export function FlightPanel({ flight: f, airports, position, onPrev, onNext, onC
   return (
     <aside className="detail" aria-label={`Flight ${f.code}`}>
       <header>
-        <img className="logo" src={`airlines/${f.airline}.png`} alt="" />
+        <AirlineLogo className="logo" code={f.airline} />
         <div>
           <h2>{f.code}</h2>
           <p>{airlineName(f.airline)} · {formatDate(f.date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</p>
@@ -41,7 +43,7 @@ export function FlightPanel({ flight: f, airports, position, onPrev, onNext, onC
         </button>
         <div className="arc" aria-hidden="true">
           <span className="plane">✈</span>
-          <span className="dur">{formatMinutes(f.durationMinutes)}</span>
+          <span className="dur">{formatDuration(f.durationMinutes)}</span>
         </div>
         <button onClick={() => onSelectAirport(f.destination)}>
           <b>{f.destination}</b>
@@ -70,6 +72,13 @@ export function FlightPanel({ flight: f, airports, position, onPrev, onNext, onC
           </dd>
         </div>
       </dl>
+
+      {onRemove && (
+        <p className="added-note">
+          Added in this browser ·{' '}
+          <button onClick={() => window.confirm(`Remove ${f.code} on ${f.date}?`) && onRemove()}>Remove</button>
+        </p>
+      )}
 
       <footer>
         <button onClick={onPrev} disabled={position.index <= 0}>← Previous</button>

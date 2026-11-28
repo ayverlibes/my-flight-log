@@ -11,12 +11,13 @@ python3 main.py
 
 ## Airport data
 
-`kml_utility/build_airports.py` turns the airport database into `app/public/airports.json`
-(coordinates, city, country and continent for every airport in the log). Re-run it after adding
-flights to a new airport:
+`app/scripts/build-airports.mjs` builds the app's airport files from the OpenFlights database (ODbL):
+`app/public/airports.json` (the airports in the log) and `app/public/airport-db.json` (~6,000 airports
+worldwide, used when adding flights). Re-run it after editing the CSV by hand:
 ```
-cd kml_utility && python3 build_airports.py
+cd app && yarn airports
 ```
+The site also fills in unknown airports from the worldwide list on the fly, so this step is optional.
 
 ## React App
 
@@ -30,6 +31,11 @@ A night-sky radar view of the logbook, built with React, TypeScript and [MapLibr
 - **Stats**: totals, times around the Earth, progress to the Moon, longest, shortest and most-flown route, on-time rate,
   countries and continents, flights per year (click a year to filter), top airports, airlines and aircraft, and seat classes.
 - **Mobile layout** with flight cards instead of a wide table.
+
+- **Add flights in the app**: a form for single flights or a CSV upload (flexible column names, preview,
+  duplicate detection). Distance is calculated, and so is duration when departure and arrival times are given.
+  Added flights are saved in your browser only; use **Download full logbook** and commit the file as
+  `app/public/MyFlightLog.csv` to publish them for everyone.
 
 No map API key is needed.
 

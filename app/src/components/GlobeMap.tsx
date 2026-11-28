@@ -19,7 +19,20 @@ interface GlobeMapProps {
 
 const SELECTED = '#f59e0b';
 
-const HOME_VIEW = { center: [-35, 32] as [number, number], zoom: window.innerWidth < 768 ? 0.9 : 1.6 };
+/**
+ * The bottom sheet covers the lower 28% of the screen. Centre the globe a little above the middle of
+ * the visible part, and size it to fit, so it never runs under the stats on short or narrow screens.
+ */
+const SHEET = 0.28;
+const LIFT = 0.06; // extra space below the globe, as a share of the screen height
+const globePadding = () => ({ top: 0, left: 0, right: 0, bottom: Math.round(window.innerHeight * (SHEET + LIFT)) });
+function homeView() {
+  const h = window.innerHeight, w = window.innerWidth;
+  const diameter = Math.min(h * 0.6, w * 0.82);
+  // at zoom z the globe is 512·2^z / π pixels across
+  const zoom = Math.max(0.2, Math.min(2.2, Math.log2((diameter * Math.PI) / 512)));
+  return { center: [-35, 32] as [number, number], zoom };
+}
 
 type Feature = GeoJSON.Feature<GeoJSON.Geometry, Record<string, string | number>>;
 const collection = (features: Feature[]): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features });
@@ -88,14 +101,13 @@ export default function GlobeMap(props: GlobeMapProps) {
     const map = new maplibregl.Map({
       container: container.current!,
       style: buildStyle('map'),
-      center: HOME_VIEW.center,
-      zoom: HOME_VIEW.zoom,
+      ...homeView(),
       maxPitch: 75,
       attributionControl: { compact: true },
     });
     mapRef.current = map;
     // keep the globe centred in the part of the screen the bottom sheet doesn't cover
-    const pad = () => map.setPadding({ top: 0, left: 0, right: 0, bottom: Math.round(window.innerHeight * 0.28) });
+    const pad = () => map.setPadding(globePadding());
     pad();
     window.addEventListener('resize', pad);
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
@@ -296,7 +308,7 @@ export default function GlobeMap(props: GlobeMapProps) {
 
   function resetView() {
     props.onClearSelection();
-    mapRef.current?.flyTo({ ...HOME_VIEW, pitch: 0, bearing: 0, duration: 2000 });
+    mapRef.current?.flyTo({ ...homeView(), pitch: 0, bearing: 0, duration: 2000 });
   }
 
   return (

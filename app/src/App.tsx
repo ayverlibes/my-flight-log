@@ -3,16 +3,19 @@ import GlobeMap from './components/GlobeMap';
 import StatsPanel from './components/StatsPanel';
 import FlightList from './components/FlightList';
 import { AirportPanel, FlightPanel } from './components/DetailPanel';
-import { loadLogbook } from './logbook/data';
+import ImportDialog from './components/ImportDialog';
+import { buildFlights, loadBaseLogbook, rowKey } from './logbook/data';
+import { loadImported, saveImported, type ImportedData } from './logbook/storage';
 import { computeStats, flightsPerYear, formatDate } from './logbook/stats';
-import type { AirportMap, Flight } from './logbook/types';
+import type { AirportMap, CsvRow } from './logbook/types';
 import './App.scss';
 
 type Selection = { kind: 'flight'; id: string } | { kind: 'airport'; iata: string } | null;
 
 export default function App() {
-  const [flights, setFlights] = useState<Flight[]>([]);
-  const [airports, setAirports] = useState<AirportMap>({});
+  const [base, setBase] = useState<{ rows: CsvRow[]; airports: AirportMap } | null>(null);
+  const [imported, setImported] = useState<ImportedData>(loadImported);
+  const [importOpen, setImportOpen] = useState<false | 'form' | 'csv' | 'imported'>(false);
   const [error, setError] = useState<string | null>(null);
   const [year, setYear] = useState<string | null>(null); // null = all time
   const [selection, setSelection] = useState<Selection>(null);
@@ -20,13 +23,32 @@ export default function App() {
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
-    loadLogbook()
-      .then(({ flights, airports }) => {
-        setFlights(flights);
-        setAirports(airports);
-      })
+    loadBaseLogbook()
+      .then(setBase)
       .catch((e: Error) => setError(e.message));
   }, []);
+
+  const airports = useMemo<AirportMap>(() => ({ ...imported.airports, ...base?.airports }), [base, imported.airports]);
+  const flights = useMemo(
+    () => (base ? buildFlights(base.rows, imported.rows, airports) : []),
+    [base, imported.rows, airports],
+  );
+  const allRows = useMemo(
+    () => [...(base?.rows ?? []), ...imported.rows].sort((a, b) => a.DATE.localeCompare(b.DATE)),
+    [base, imported.rows],
+  );
+  const existingKeys = useMemo(() => new Set(allRows.map(rowKey)), [allRows]);
+
+  // ---- flights added in this browser ----
+  function updateImported(next: ImportedData): boolean {
+    setImported(next);
+    setSelection(null); // ids of added flights shift when the list changes
+    return saveImported(next);
+  }
+  const addFlights = (rows: CsvRow[], used: AirportMap) =>
+    updateImported({ rows: [...imported.rows, ...rows], airports: { ...imported.airports, ...used } });
+  const removeFlight = (key: string) => updateImported({ ...imported, rows: imported.rows.filter((r) => rowKey(r) !== key) });
+  const clearImported = () => updateImported({ rows: [], airports: {} });
 
   const years = useMemo(() => [...new Set(flights.map((f) => f.year))].reverse(), [flights]);
   const shown = useMemo(() => (year ? flights.filter((f) => f.year === year) : flights), [flights, year]);
@@ -165,6 +187,7 @@ export default function App() {
           onNext={() => stepFlight(1)}
           onClose={clearSelection}
           onSelectAirport={selectAirport}
+          onRemove={selectedFlight.imported ? () => removeFlight(selectedFlight.key) : undefined}
         />
       )}
       {selectedAirport && (
@@ -227,7 +250,7 @@ export default function App() {
           <div className="error" role="alert">
             <b>Couldn't load the logbook.</b> {error}
           </div>
-        ) : flights.length === 0 ? (
+        ) : !base ? (
           <div className="loading">
             <span className="radar" aria-hidden="true" /> Loading flights…
           </div>
@@ -242,14 +265,34 @@ export default function App() {
               onSelectAirport={selectAirport}
               onSelectFlight={selectFlight}
             />
-            <FlightList flights={shown} airports={airports} selectedId={selectedFlight?.id ?? null} onSelect={selectFlight} />
+            <FlightList
+              flights={shown}
+              airports={airports}
+              selectedId={selectedFlight?.id ?? null}
+              onSelect={selectFlight}
+              importedCount={imported.rows.length}
+              onAddFlights={(tab) => setImportOpen(tab)}
+            />
           </>
         )}
 
         <footer className="credits">
-          Map data © OpenStreetMap contributors via OpenFreeMap · Imagery © Esri · Outlines: Natural Earth · Terrain © Mapzen · Built with MapLibre
+          Map data © OpenStreetMap contributors via OpenFreeMap · Imagery © Esri · Outlines: Natural Earth · Airports: OpenFlights ·
+          Terrain © Mapzen · Built with MapLibre
         </footer>
       </main>
+
+      <ImportDialog
+        open={!!importOpen}
+        initialTab={importOpen || 'form'}
+        existingKeys={existingKeys}
+        imported={imported.rows}
+        allRows={allRows}
+        onClose={() => setImportOpen(false)}
+        onAdd={addFlights}
+        onRemove={removeFlight}
+        onClearAll={clearImported}
+      />
     </>
   );
 }
