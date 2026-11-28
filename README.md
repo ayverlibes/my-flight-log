@@ -2,7 +2,7 @@
 
 ## KML Utility
 
-A simple utility for converting a [database](kml_utility/MyFlightLog.csv) of flights into KML that can be rendered in [Google Earth](https://earth.google.com) or any other KML viewer. See a preview in [Doogal KML Viewer](https://www.doogal.co.uk/KmlViewer?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmb4828%2Fmy-flight-log%2Fmain%2Fkml_utility%2Fmy-flight-log.kml&layer=map)
+A simple utility for converting the [flight log](kml_utility/MyFlightLog.csv) into a KML file (`my-flight-log.kml`) that can be opened in [Google Earth](https://earth.google.com) or any other KML viewer.
 
 To run locally:
 ```
@@ -36,6 +36,9 @@ A night-sky radar view of the logbook, built with React, TypeScript and [MapLibr
   duplicate detection). Distance is calculated, and so is duration when departure and arrival times are given.
   Added flights are saved in your browser only; use **Download full logbook** and commit the file as
   `app/public/MyFlightLog.csv` to publish them for everyone.
+
+- **Upcoming flights**: flights dated after today are listed and drawn dashed, but only count in the stats once they've flown.
+  Flights without a logged delay show "no data" rather than "on time".
 
 No map API key is needed.
 

@@ -1,37 +1,4 @@
 {
- "AMS": {
-  "iata": "AMS",
-  "icao": "EHAM",
-  "name": "Amsterdam Airport Schiphol",
-  "city": "Amsterdam",
-  "country": "Netherlands",
-  "continent": "Europe",
-  "lat": 52.3086,
-  "lon": 4.7639,
-  "tz": "Europe/Amsterdam"
- },
- "ARN": {
-  "iata": "ARN",
-  "icao": "ESSA",
-  "name": "Stockholm-Arlanda Airport",
-  "city": "Stockholm",
-  "country": "Sweden",
-  "continent": "Europe",
-  "lat": 59.6519,
-  "lon": 17.9186,
-  "tz": "Europe/Stockholm"
- },
- "ATH": {
-  "iata": "ATH",
-  "icao": "LGAV",
-  "name": "Eleftherios Venizelos International Airport",
-  "city": "Athens",
-  "country": "Greece",
-  "continent": "Europe",
-  "lat": 37.9364,
-  "lon": 23.9445,
-  "tz": "Europe/Athens"
- },
  "ATL": {
   "iata": "ATL",
   "icao": "KATL",
@@ -43,93 +10,38 @@
   "lon": -84.4281,
   "tz": "America/New_York"
  },
- "BCN": {
-  "iata": "BCN",
-  "icao": "LEBL",
-  "name": "Barcelona International Airport",
-  "city": "Barcelona",
-  "country": "Spain",
-  "continent": "Europe",
-  "lat": 41.2971,
-  "lon": 2.0785,
-  "tz": "Europe/Madrid"
+ "DAD": {
+  "iata": "DAD",
+  "icao": "VVDN",
+  "name": "Da Nang International Airport",
+  "city": "Danang",
+  "country": "Vietnam",
+  "continent": "Asia",
+  "lat": 16.0439,
+  "lon": 108.199,
+  "tz": "Asia/Saigon"
  },
- "BGO": {
-  "iata": "BGO",
-  "icao": "ENBR",
-  "name": "Bergen Airport Flesland",
-  "city": "Bergen",
-  "country": "Norway",
-  "continent": "Europe",
-  "lat": 60.2934,
-  "lon": 5.2181,
-  "tz": "Europe/Oslo"
- },
- "BNA": {
-  "iata": "BNA",
-  "icao": "KBNA",
-  "name": "Nashville International Airport",
-  "city": "Nashville",
+ "DCA": {
+  "iata": "DCA",
+  "icao": "KDCA",
+  "name": "Ronald Reagan Washington National Airport",
+  "city": "Washington",
   "country": "United States",
   "continent": "North America",
-  "lat": 36.1245,
-  "lon": -86.6782,
+  "lat": 38.8521,
+  "lon": -77.0377,
+  "tz": "America/New_York"
+ },
+ "DFW": {
+  "iata": "DFW",
+  "icao": "KDFW",
+  "name": "Dallas Fort Worth International Airport",
+  "city": "Dallas-Fort Worth",
+  "country": "United States",
+  "continent": "North America",
+  "lat": 32.8968,
+  "lon": -97.038,
   "tz": "America/Chicago"
- },
- "BOS": {
-  "iata": "BOS",
-  "icao": "KBOS",
-  "name": "General Edward Lawrence Logan International Airport",
-  "city": "Boston",
-  "country": "United States",
-  "continent": "North America",
-  "lat": 42.3643,
-  "lon": -71.0052,
-  "tz": "America/New_York"
- },
- "CDG": {
-  "iata": "CDG",
-  "icao": "LFPG",
-  "name": "Charles de Gaulle International Airport",
-  "city": "Paris",
-  "country": "France",
-  "continent": "Europe",
-  "lat": 49.0128,
-  "lon": 2.55,
-  "tz": "Europe/Paris"
- },
- "CPH": {
-  "iata": "CPH",
-  "icao": "EKCH",
-  "name": "Copenhagen Kastrup Airport",
-  "city": "Copenhagen",
-  "country": "Denmark",
-  "continent": "Europe",
-  "lat": 55.6179,
-  "lon": 12.656,
-  "tz": "Europe/Copenhagen"
- },
- "CVG": {
-  "iata": "CVG",
-  "icao": "KCVG",
-  "name": "Cincinnati Northern Kentucky International Airport",
-  "city": "Cincinnati",
-  "country": "United States",
-  "continent": "North America",
-  "lat": 39.0488,
-  "lon": -84.6678,
-  "tz": "America/New_York"
- },
- "EDI": {
-  "iata": "EDI",
-  "icao": "EGPH",
-  "name": "Edinburgh Airport",
-  "city": "Edinburgh",
-  "country": "United Kingdom",
-  "continent": "Europe",
-  "lat": 55.95,
-  "lon": -3.3725,
-  "tz": "Europe/London"
  },
  "EWR": {
   "iata": "EWR",
@@ -140,61 +52,6 @@
   "continent": "North America",
   "lat": 40.6925,
   "lon": -74.1687,
-  "tz": "America/New_York"
- },
- "FLR": {
-  "iata": "FLR",
-  "icao": "LIRQ",
-  "name": "Peretola Airport",
-  "city": "Florence",
-  "country": "Italy",
-  "continent": "Europe",
-  "lat": 43.81,
-  "lon": 11.2051,
-  "tz": "Europe/Rome"
- },
- "HEL": {
-  "iata": "HEL",
-  "icao": "EFHK",
-  "name": "Helsinki Vantaa Airport",
-  "city": "Helsinki",
-  "country": "Finland",
-  "continent": "Europe",
-  "lat": 60.3172,
-  "lon": 24.9633,
-  "tz": "Europe/Helsinki"
- },
- "HND": {
-  "iata": "HND",
-  "icao": "RJTT",
-  "name": "Tokyo Haneda International Airport",
-  "city": "Tokyo",
-  "country": "Japan",
-  "continent": "Asia",
-  "lat": 35.5523,
-  "lon": 139.78,
-  "tz": "Asia/Tokyo"
- },
- "HNL": {
-  "iata": "HNL",
-  "icao": "PHNL",
-  "name": "Daniel K Inouye International Airport",
-  "city": "Honolulu",
-  "country": "United States",
-  "continent": "North America",
-  "lat": 21.3206,
-  "lon": -157.9242,
-  "tz": "Pacific/Honolulu"
- },
- "IAD": {
-  "iata": "IAD",
-  "icao": "KIAD",
-  "name": "Washington Dulles International Airport",
-  "city": "Washington",
-  "country": "United States",
-  "continent": "North America",
-  "lat": 38.9445,
-  "lon": -77.4558,
   "tz": "America/New_York"
  },
  "IAH": {
@@ -208,38 +65,16 @@
   "lon": -95.3414,
   "tz": "America/Chicago"
  },
- "JFK": {
-  "iata": "JFK",
-  "icao": "KJFK",
-  "name": "John F Kennedy International Airport",
-  "city": "New York",
+ "LAS": {
+  "iata": "LAS",
+  "icao": "KLAS",
+  "name": "McCarran International Airport",
+  "city": "Las Vegas",
   "country": "United States",
   "continent": "North America",
-  "lat": 40.6398,
-  "lon": -73.7789,
-  "tz": "America/New_York"
- },
- "JTR": {
-  "iata": "JTR",
-  "icao": "LGSR",
-  "name": "Santorini Airport",
-  "city": "Thira",
-  "country": "Greece",
-  "continent": "Europe",
-  "lat": 36.3992,
-  "lon": 25.4793,
-  "tz": "Europe/Athens"
- },
- "KOA": {
-  "iata": "KOA",
-  "icao": "PHKO",
-  "name": "Ellison Onizuka Kona International At Keahole Airport",
-  "city": "Kona",
-  "country": "United States",
-  "continent": "North America",
-  "lat": 19.7388,
-  "lon": -156.0456,
-  "tz": "Pacific/Honolulu"
+  "lat": 36.0801,
+  "lon": -115.152,
+  "tz": "America/Los_Angeles"
  },
  "LAX": {
   "iata": "LAX",
@@ -252,71 +87,16 @@
   "lon": -118.408,
   "tz": "America/Los_Angeles"
  },
- "LGA": {
-  "iata": "LGA",
-  "icao": "KLGA",
-  "name": "La Guardia Airport",
-  "city": "New York",
+ "MSY": {
+  "iata": "MSY",
+  "icao": "KMSY",
+  "name": "Louis Armstrong New Orleans International Airport",
+  "city": "New Orleans",
   "country": "United States",
   "continent": "North America",
-  "lat": 40.7772,
-  "lon": -73.8726,
-  "tz": "America/New_York"
- },
- "LHR": {
-  "iata": "LHR",
-  "icao": "EGLL",
-  "name": "London Heathrow Airport",
-  "city": "London",
-  "country": "United Kingdom",
-  "continent": "Europe",
-  "lat": 51.4706,
-  "lon": -0.4619,
-  "tz": "Europe/London"
- },
- "MCO": {
-  "iata": "MCO",
-  "icao": "KMCO",
-  "name": "Orlando International Airport",
-  "city": "Orlando",
-  "country": "United States",
-  "continent": "North America",
-  "lat": 28.4294,
-  "lon": -81.309,
-  "tz": "America/New_York"
- },
- "MEM": {
-  "iata": "MEM",
-  "icao": "KMEM",
-  "name": "Memphis International Airport",
-  "city": "Memphis",
-  "country": "United States",
-  "continent": "North America",
-  "lat": 35.0424,
-  "lon": -89.9767,
+  "lat": 29.9934,
+  "lon": -90.258,
   "tz": "America/Chicago"
- },
- "MIA": {
-  "iata": "MIA",
-  "icao": "KMIA",
-  "name": "Miami International Airport",
-  "city": "Miami",
-  "country": "United States",
-  "continent": "North America",
-  "lat": 25.7932,
-  "lon": -80.2906,
-  "tz": "America/New_York"
- },
- "OSL": {
-  "iata": "OSL",
-  "icao": "ENGM",
-  "name": "Oslo Lufthavn",
-  "city": "Oslo",
-  "country": "Norway",
-  "continent": "Europe",
-  "lat": 60.121,
-  "lon": 11.0502,
-  "tz": "Europe/Oslo"
  },
  "PBI": {
   "iata": "PBI",
@@ -329,27 +109,16 @@
   "lon": -80.0956,
   "tz": "America/New_York"
  },
- "PHL": {
-  "iata": "PHL",
-  "icao": "KPHL",
-  "name": "Philadelphia International Airport",
-  "city": "Philadelphia",
+ "PDX": {
+  "iata": "PDX",
+  "icao": "KPDX",
+  "name": "Portland International Airport",
+  "city": "Portland",
   "country": "United States",
   "continent": "North America",
-  "lat": 39.8719,
-  "lon": -75.2411,
-  "tz": "America/New_York"
- },
- "PHX": {
-  "iata": "PHX",
-  "icao": "KPHX",
-  "name": "Phoenix Sky Harbor International Airport",
-  "city": "Phoenix",
-  "country": "United States",
-  "continent": "North America",
-  "lat": 33.4343,
-  "lon": -112.012,
-  "tz": "America/Phoenix"
+  "lat": 45.5887,
+  "lon": -122.598,
+  "tz": "America/Los_Angeles"
  },
  "SAN": {
   "iata": "SAN",
@@ -360,6 +129,39 @@
   "continent": "North America",
   "lat": 32.7336,
   "lon": -117.19,
+  "tz": "America/Los_Angeles"
+ },
+ "SBA": {
+  "iata": "SBA",
+  "icao": "KSBA",
+  "name": "Santa Barbara Municipal Airport",
+  "city": "Santa Barbara",
+  "country": "United States",
+  "continent": "North America",
+  "lat": 34.4262,
+  "lon": -119.84,
+  "tz": "America/Los_Angeles"
+ },
+ "SBP": {
+  "iata": "SBP",
+  "icao": "KSBP",
+  "name": "San Luis County Regional Airport",
+  "city": "San Luis Obispo",
+  "country": "United States",
+  "continent": "North America",
+  "lat": 35.2368,
+  "lon": -120.642,
+  "tz": "America/Los_Angeles"
+ },
+ "SEA": {
+  "iata": "SEA",
+  "icao": "KSEA",
+  "name": "Seattle Tacoma International Airport",
+  "city": "Seattle",
+  "country": "United States",
+  "continent": "North America",
+  "lat": 47.449,
+  "lon": -122.309,
   "tz": "America/Los_Angeles"
  },
  "SFO": {
@@ -373,37 +175,26 @@
   "lon": -122.375,
   "tz": "America/Los_Angeles"
  },
- "SJU": {
-  "iata": "SJU",
-  "icao": "TJSJ",
-  "name": "Luis Munoz Marin International Airport",
-  "city": "San Juan",
-  "country": "Puerto Rico",
-  "continent": "North America",
-  "lat": 18.4394,
-  "lon": -66.0018,
-  "tz": "America/Puerto_Rico"
- },
- "SYR": {
-  "iata": "SYR",
-  "icao": "KSYR",
-  "name": "Syracuse Hancock International Airport",
-  "city": "Syracuse",
+ "SJC": {
+  "iata": "SJC",
+  "icao": "KSJC",
+  "name": "Norman Y. Mineta San Jose International Airport",
+  "city": "San Jose",
   "country": "United States",
   "continent": "North America",
-  "lat": 43.1112,
-  "lon": -76.1063,
-  "tz": "America/New_York"
+  "lat": 37.3626,
+  "lon": -121.929,
+  "tz": "America/Los_Angeles"
  },
- "VCE": {
-  "iata": "VCE",
-  "icao": "LIPZ",
-  "name": "Venice Marco Polo Airport",
-  "city": "Venice",
-  "country": "Italy",
-  "continent": "Europe",
-  "lat": 45.5053,
-  "lon": 12.3519,
-  "tz": "Europe/Rome"
+ "TPE": {
+  "iata": "TPE",
+  "icao": "RCTP",
+  "name": "Taiwan Taoyuan International Airport",
+  "city": "Taipei",
+  "country": "Taiwan",
+  "continent": "Asia",
+  "lat": 25.0777,
+  "lon": 121.233,
+  "tz": "Asia/Taipei"
  }
 }

@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import type { AirportMap, Flight } from '../logbook/types';
-import { delayStatus, formatDate, formatDuration, formatMinutes, nf, SEAT_CLASSES } from '../logbook/stats';
+import { flightStatus, formatDate, formatDuration, formatMinutes, nf, SEAT_CLASSES } from '../logbook/stats';
 import AirlineLogo from './AirlineLogo';
 import { aircraftName } from '../logbook/names';
 import './FlightList.scss';
@@ -24,6 +24,7 @@ const COLUMNS: { key: SortKey; label: string }[] = [
 function sortValue(f: Flight, key: SortKey): string | number {
   if (key === 'route') return `${f.origin}${f.destination}`;
   if (key === 'seat') return SEAT_CLASSES.findIndex((s) => s.key === f.seatClass) * 1000 + (parseInt(f.seat) || 0);
+  if (key === 'delayMinutes') return f.delayMinutes ?? -1e6; // unlogged delays sort as least delayed
   return f[key];
 }
 
@@ -121,7 +122,7 @@ export default function FlightList({ flights, airports, selectedId, onSelect, im
       {mobile ? (
         <ul className="cards">
           {rows.map((f) => {
-            const status = delayStatus(f.delayMinutes);
+            const status = flightStatus(f);
             return (
               <li key={f.id}>
                 <button className={`flight-card ${f.id === selectedId ? 'selected' : ''}`} onClick={() => onSelect(f.id)}>
@@ -163,7 +164,7 @@ export default function FlightList({ flights, airports, selectedId, onSelect, im
             </thead>
             <tbody>
               {rows.map((f) => {
-                const status = delayStatus(f.delayMinutes);
+                const status = flightStatus(f);
                 return (
                   <tr
                     key={f.id}
@@ -177,6 +178,7 @@ export default function FlightList({ flights, airports, selectedId, onSelect, im
                       <AirlineLogo code={f.airline} />
                       {f.code}
                       {f.imported && <span className="tag" title="Added in this browser">added</span>}
+                      {f.upcoming && <span className="tag upcoming" title="Hasn't flown yet; not counted in the stats">upcoming</span>}
                     </td>
                     <td className="mono">{f.origin} <span className="sep">→</span> {f.destination}</td>
                     <td>{formatDate(f.date)}</td>
@@ -184,7 +186,7 @@ export default function FlightList({ flights, airports, selectedId, onSelect, im
                     <td className="mono">{f.arrive}</td>
                     <td className="mono">{formatDuration(f.durationMinutes)}</td>
                     <td className={`status ${status.tone}`}>
-                      <i aria-hidden="true">{status.icon}</i> {f.delayMinutes > 0 ? `+${formatMinutes(f.delayMinutes)}` : f.delayMinutes < 0 ? `−${formatMinutes(-f.delayMinutes)}` : '0m'}
+                      <i aria-hidden="true">{status.icon}</i> {f.upcoming ? 'Upcoming' : f.delayMinutes === null ? '—' : f.delayMinutes > 0 ? `+${formatMinutes(f.delayMinutes)}` : f.delayMinutes < 0 ? `−${formatMinutes(-f.delayMinutes)}` : '0m'}
                     </td>
                     <td className="mono">{nf.format(f.distance)} mi</td>
                     <td className="mono">

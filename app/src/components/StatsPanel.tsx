@@ -21,8 +21,8 @@ export default function StatsPanel(props: StatsPanelProps) {
   const { stats: s, perYear, activeYear, airports, onSelectYear, onSelectAirport, onSelectFlight } = props;
   const days = Math.floor(s.minutes / 1440);
   const hours = Math.floor((s.minutes % 1440) / 60);
-  const delayH = Math.floor(s.delayMinutes / 60);
-  const delayM = s.delayMinutes % 60;
+  const delayH = Math.floor((s.delayMinutes ?? 0) / 60);
+  const delayM = (s.delayMinutes ?? 0) % 60;
 
   return (
     <section className="stats" aria-label="Statistics">
@@ -32,8 +32,12 @@ export default function StatsPanel(props: StatsPanelProps) {
         <Tile label="Time aloft">
           <CountUp value={days} /><small>d</small> <CountUp value={hours} /><small>h</small>
         </Tile>
-        <Tile label="Delays">
-          <CountUp value={delayH} /><small>h</small> <CountUp value={delayM} /><small>m</small>
+        <Tile label="Delays" hint={s.delayMinutes === null ? 'No delays logged' : undefined}>
+          {s.delayMinutes === null ? (
+            <span className="na">—</span>
+          ) : (
+            <><CountUp value={delayH} /><small>h</small> <CountUp value={delayM} /><small>m</small></>
+          )}
         </Tile>
         <Tile label="Airports"><CountUp value={s.airports.length} /></Tile>
         <Tile label="Airlines"><CountUp value={s.airlines.length} /></Tile>
@@ -66,8 +70,17 @@ export default function StatsPanel(props: StatsPanelProps) {
           </Fact>
         )}
         <Fact icon="⏱" title="On-time rate">
-          <strong><CountUp value={s.onTimePct} />%</strong>
-          <span>arrived ≤ {ON_TIME_THRESHOLD_MIN} min late</span>
+          {s.onTimePct === null ? (
+            <>
+              <strong>—</strong>
+              <span>no delays logged yet</span>
+            </>
+          ) : (
+            <>
+              <strong><CountUp value={s.onTimePct} />%</strong>
+              <span>arrived ≤ {ON_TIME_THRESHOLD_MIN} min late</span>
+            </>
+          )}
         </Fact>
       </div>
 

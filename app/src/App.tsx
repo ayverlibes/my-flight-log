@@ -38,6 +38,7 @@ export default function App() {
     [base, imported.rows],
   );
   const existingKeys = useMemo(() => new Set(allRows.map(rowKey)), [allRows]);
+  const home = useMemo(() => centreOf(Object.values(airports).filter((a) => flights.some((f) => f.origin === a.iata || f.destination === a.iata))), [airports, flights]);
 
   // ---- flights added in this browser ----
   function updateImported(next: ImportedData): boolean {
@@ -52,8 +53,12 @@ export default function App() {
 
   const years = useMemo(() => [...new Set(flights.map((f) => f.year))].reverse(), [flights]);
   const shown = useMemo(() => (year ? flights.filter((f) => f.year === year) : flights), [flights, year]);
-  const stats = useMemo(() => computeStats(shown, airports), [shown, airports]);
-  const perYear = useMemo(() => flightsPerYear(flights), [flights]);
+  // flights that haven't happened yet are listed but don't count
+  const flownShown = useMemo(() => shown.filter((f) => !f.upcoming), [shown]);
+  const flown = useMemo(() => flights.filter((f) => !f.upcoming), [flights]);
+  const upcomingCount = flights.length - flown.length;
+  const stats = useMemo(() => computeStats(flownShown, airports), [flownShown, airports]);
+  const perYear = useMemo(() => flightsPerYear(flown), [flown]);
 
   const selectedFlight = selection?.kind === 'flight' ? flights.find((f) => f.id === selection.id) ?? null : null;
   const selectedAirport = selection?.kind === 'airport' ? selection.iata : null;
@@ -85,9 +90,9 @@ export default function App() {
   const replayRef = useRef(replay);
   replayRef.current = replay;
   useEffect(() => {
-    if (!playing || !shown.length) return;
+    if (!playing || !flownShown.length) return;
     // whole log takes ~30s; each leg 0.3–1.6s
-    const legMs = Math.max(300, Math.min(1600, 30000 / shown.length));
+    const legMs = Math.max(300, Math.min(1600, 30000 / flownShown.length));
     let last = performance.now();
     let raf = 0;
     const tick = (now: number) => {
@@ -100,7 +105,7 @@ export default function App() {
         index += 1;
         progress = 0;
       }
-      if (index >= shown.length) {
+      if (index >= flownShown.length) {
         setPlaying(false);
         setReplay(null);
         return;
@@ -110,7 +115,7 @@ export default function App() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, shown]);
+  }, [playing, flownShown]);
 
   function togglePlay() {
     if (playing) {
@@ -151,12 +156,12 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const replayLeg = replay ? shown[Math.min(replay.index, shown.length - 1)] : null;
+  const replayLeg = replay ? flownShown[Math.min(replay.index, flownShown.length - 1)] : null;
 
   return (
     <>
       <GlobeMap
-        flights={shown}
+        flights={replay ? flownShown : shown}
         airports={airports}
         selectedFlight={selectedFlight}
         selectedAirport={selectedAirport}
@@ -164,6 +169,7 @@ export default function App() {
         onSelectFlight={selectFlight}
         onSelectAirport={selectAirport}
         onClearSelection={clearSelection}
+        home={home}
       />
 
       <header className="brand">
@@ -171,8 +177,8 @@ export default function App() {
         <div>
           <h1>My Flight Log</h1>
           <p>
-            {flights.length
-              ? `${flights.length} flights · ${formatDate(flights[0].date, { year: 'numeric' })}–${formatDate(flights[flights.length - 1].date, { year: 'numeric' })}`
+            {flown.length
+              ? `${flown.length} flights · ${flown[0].year}–${flown[flown.length - 1].year}${upcomingCount ? ` · ${upcomingCount} upcoming` : ''}`
               : error ? 'Offline' : 'Acquiring signal…'}
           </p>
         </div>
@@ -217,17 +223,17 @@ export default function App() {
           </div>
 
           <div className="replay">
-            <button className={`play ${playing ? 'on' : ''}`} onClick={togglePlay} disabled={!shown.length}>
+            <button className={`play ${playing ? 'on' : ''}`} onClick={togglePlay} disabled={!flownShown.length}>
               {playing ? '❚❚ Pause' : replay ? '▶ Resume' : '▶ Replay'}
             </button>
             <input
               type="range"
               min={0}
-              max={Math.max(0, shown.length - 1)}
-              value={replay ? Math.min(replay.index, shown.length - 1) : Math.max(0, shown.length - 1)}
+              max={Math.max(0, flownShown.length - 1)}
+              value={replay ? Math.min(replay.index, flownShown.length - 1) : Math.max(0, flownShown.length - 1)}
               onChange={(e) => scrub(Number(e.target.value))}
               aria-label="Replay position"
-              disabled={!shown.length}
+              disabled={!flownShown.length}
             />
             <span className="readout">
               {replayLeg ? (
@@ -295,4 +301,20 @@ export default function App() {
       />
     </>
   );
+}
+
+/** Geographic middle of a set of airports (averaged on the sphere, so it works across the date line). */
+function centreOf(points: { lat: number; lon: number }[]): [number, number] {
+  if (!points.length) return [-35, 32];
+  let x = 0, y = 0, z = 0;
+  for (const { lat, lon } of points) {
+    const φ = (lat * Math.PI) / 180, λ = (lon * Math.PI) / 180;
+    x += Math.cos(φ) * Math.cos(λ);
+    y += Math.cos(φ) * Math.sin(λ);
+    z += Math.sin(φ);
+  }
+  const lon = (Math.atan2(y, x) * 180) / Math.PI;
+  const lat = (Math.atan2(z, Math.hypot(x, y)) * 180) / Math.PI;
+  // keep the globe tilted towards the northern hemisphere where most routes are drawn
+  return [Math.round(lon * 10) / 10, Math.round(Math.min(Math.max(lat, -20), 45) * 10) / 10];
 }

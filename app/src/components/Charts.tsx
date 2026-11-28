@@ -84,6 +84,7 @@ interface BarListProps {
 export function BarList({ data, limit = 5, icon, label, onSelect }: BarListProps) {
   const rows = data.slice(0, limit);
   const max = Math.max(1, ...rows.map((r) => r.count));
+  if (!rows.length) return <p className="bar-empty">Nothing logged yet</p>;
   return (
     <ol className="bar-list">
       {rows.map((r) => {

@@ -20,6 +20,8 @@ export interface Flight {
   key: string;
   /** Added in this browser via the import dialog (not part of the published CSV). */
   imported: boolean;
+  /** Departs after today: listed, but left out of stats and replay. */
+  upcoming: boolean;
   date: string; // YYYY-MM-DD
   year: string;
   airline: string;
@@ -32,7 +34,7 @@ export interface Flight {
   departMinutes: number; // minutes after midnight, for sorting
   arriveMinutes: number;
   durationMinutes: number;
-  delayMinutes: number; // negative = early
+  delayMinutes: number | null; // negative = early; null = not logged
   distance: number; // miles
   tail: string;
   type: string;

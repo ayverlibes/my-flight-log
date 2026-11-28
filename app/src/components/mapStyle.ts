@@ -147,6 +147,7 @@ const THEMED: [layer: string, prop: string, key: keyof Palette][] = [
   ['routes-glow', 'line-color', 'routeGlow'],
   ['routes-glow', 'line-opacity', 'routeGlowOpacity'],
   ['routes', 'line-color', 'route'],
+  ['routes-upcoming', 'line-color', 'route'],
   ['airports-pulse', 'circle-color', 'pulse'],
   ['airports', 'circle-stroke-color', 'airportStroke'],
 ];

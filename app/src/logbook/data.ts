@@ -112,6 +112,8 @@ export async function loadBaseLogbook(): Promise<{ rows: CsvRow[]; airports: Air
 /** Turns CSV rows into flights, in chronological order. Rows whose airports are unknown are skipped. */
 export function buildFlights(base: CsvRow[], imported: CsvRow[], airports: AirportMap): Flight[] {
   const flights: Flight[] = [];
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const add = (row: CsvRow, i: number, isImported: boolean) => {
     const origin = airports[row.ORIGIN];
     const destination = airports[row.DESTINATION];
@@ -125,6 +127,7 @@ export function buildFlights(base: CsvRow[], imported: CsvRow[], airports: Airpo
       id: `${isImported ? 'imp' : 'log'}-${i}-${row.DATE}-${code}`,
       key: rowKey(row),
       imported: isImported,
+      upcoming: row.DATE > today,
       date: row.DATE,
       year: row.DATE.slice(0, 4),
       airline: row.AIRLINE,
@@ -137,7 +140,7 @@ export function buildFlights(base: CsvRow[], imported: CsvRow[], airports: Airpo
       departMinutes: parseClock(row.DEPART),
       arriveMinutes: parseClock(row.ARRIVE),
       durationMinutes: parseDuration(row.TIME),
-      delayMinutes: parseDuration(row.DELAY),
+      delayMinutes: row.DELAY?.trim() ? parseDuration(row.DELAY) : null,
       distance: parseInt(row.DISTANCE) || distanceMiles(origin, destination),
       tail: row.TAIL,
       type: row.TYPE,
@@ -148,6 +151,7 @@ export function buildFlights(base: CsvRow[], imported: CsvRow[], airports: Airpo
       search: [
         code, airlineName(row.AIRLINE), row.ORIGIN, row.DESTINATION, origin.city, destination.city, origin.country,
         destination.country, row.DATE, row.TAIL, row.TYPE, aircraftName(row.TYPE), seatNum, isImported ? 'imported' : '',
+        row.DATE > today ? 'upcoming' : '',
       ].join(' ').toLowerCase(),
     });
   };
@@ -322,7 +326,7 @@ export function normalizeRow(input: Record<string, string>, airports: AirportMap
       DESTINATION: dest,
       DEPART: depart || '',
       ARRIVE: arrive || '',
-      DELAY: delay ? fmtDuration(delay) : '0M',
+      DELAY: f.DELAY && delay !== null ? fmtDuration(delay) : '',
       TIME: duration ? fmtDuration(duration) : '',
       DISTANCE: `${distance}MI`,
       TAIL: (f.TAIL || '').toUpperCase(),

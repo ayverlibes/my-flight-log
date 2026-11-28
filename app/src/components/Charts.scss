@@ -260,3 +260,10 @@
 .seat-P { background: var(--seat-premium); }
 .seat-Eplus { background: var(--seat-ecoplus); }
 .seat-E { background: var(--seat-economy); }
+
+.bar-empty {
+  margin: 0;
+  padding: 18px 0;
+  font-size: 0.85rem;
+  color: var(--ink-3);
+}

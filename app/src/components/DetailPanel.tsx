@@ -1,5 +1,5 @@
 import type { AirportMap, Flight } from '../logbook/types';
-import { airportDetail, delayStatus, formatDate, formatDuration, nf, SEAT_CLASSES } from '../logbook/stats';
+import { airportDetail, flightStatus, formatDate, formatDuration, nf, SEAT_CLASSES } from '../logbook/stats';
 import AirlineLogo from './AirlineLogo';
 import { aircraftName, airlineName } from '../logbook/names';
 import './DetailPanel.scss';
@@ -21,7 +21,7 @@ const seatSide: Record<string, string> = { W: 'Window', M: 'Middle', A: 'Aisle' 
 export function FlightPanel({ flight: f, airports, position, onPrev, onNext, onClose, onSelectAirport, onRemove }: FlightPanelProps) {
   const from = airports[f.origin];
   const to = airports[f.destination];
-  const status = delayStatus(f.delayMinutes);
+  const status = flightStatus(f);
   const seatClass = SEAT_CLASSES.find((s) => s.key === f.seatClass)?.label ?? f.seatClass;
 
   return (

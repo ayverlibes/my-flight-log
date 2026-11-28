@@ -197,6 +197,7 @@
   &.good i { color: var(--good); }
   &.warn i { color: var(--warn); }
   &.bad i { color: var(--bad); }
+    &.none { color: var(--ink-3); }
 }
 
 .badge {
@@ -374,4 +375,13 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   vertical-align: 1px;
+}
+
+.flight-list .tag.upcoming {
+  border-color: rgba(251, 191, 36, 0.55);
+  color: var(--selected);
+}
+
+.flight-list tbody tr:has(.tag.upcoming) td:not(.flight) {
+  color: var(--ink-2);
 }

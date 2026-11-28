@@ -20,8 +20,9 @@ export interface Stats {
   flights: number;
   distance: number;
   minutes: number;
-  delayMinutes: number;
-  onTimePct: number;
+  /** null when no flight has a delay logged */
+  delayMinutes: number | null;
+  onTimePct: number | null;
   airports: Ranked[];
   airlines: Ranked[];
   aircraft: Ranked[];
@@ -49,15 +50,14 @@ export function computeStats(flights: Flight[], airports: AirportMap): Stats {
   const visited = [...new Set(codes)].map((c) => airports[c]).filter(Boolean);
   const byDistance = [...flights].sort((a, b) => b.distance - a.distance);
   const routes = rank(flights.map((f) => [f.origin, f.destination].sort().join(' ⇄ ')));
+  const timed = flights.map((f) => f.delayMinutes).filter((d): d is number => d !== null);
 
   return {
     flights: flights.length,
     distance,
     minutes: flights.reduce((s, f) => s + f.durationMinutes, 0),
-    delayMinutes: flights.reduce((s, f) => s + Math.max(0, f.delayMinutes), 0),
-    onTimePct: flights.length
-      ? (flights.filter((f) => f.delayMinutes <= ON_TIME_THRESHOLD_MIN).length / flights.length) * 100
-      : 0,
+    delayMinutes: timed.length ? timed.reduce((s, d) => s + Math.max(0, d), 0) : null,
+    onTimePct: timed.length ? (timed.filter((d) => d <= ON_TIME_THRESHOLD_MIN).length / timed.length) * 100 : null,
     airports: rank(codes),
     airlines: rank(flights.map((f) => f.airline)),
     aircraft: rank(flights.map((f) => f.type)),
@@ -119,7 +119,13 @@ export function formatDate(iso: string, opts: Intl.DateTimeFormatOptions = { mon
 export const nf = new Intl.NumberFormat('en-US');
 
 /** Arrival status; always shown with an icon and a label, never colour alone. */
-export function delayStatus(minutes: number) {
+/** Status shown for a flight: upcoming, or how its arrival went. */
+export function flightStatus(f: { upcoming: boolean; delayMinutes: number | null }) {
+  return f.upcoming ? { tone: 'none', icon: '◷', label: 'Upcoming' } : delayStatus(f.delayMinutes);
+}
+
+export function delayStatus(minutes: number | null) {
+  if (minutes === null) return { tone: 'none', icon: '○', label: 'No delay logged' };
   if (minutes <= 0) return { tone: 'good', icon: '●', label: minutes < 0 ? `Early ${formatMinutes(-minutes)}` : 'On time' };
   if (minutes <= ON_TIME_THRESHOLD_MIN) return { tone: 'good', icon: '●', label: `On time (+${formatMinutes(minutes)})` };
   if (minutes <= 60) return { tone: 'warn', icon: '▲', label: `Late ${formatMinutes(minutes)}` };

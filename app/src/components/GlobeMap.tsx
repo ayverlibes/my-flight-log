@@ -15,6 +15,8 @@ interface GlobeMapProps {
   onSelectFlight: (id: string) => void;
   onSelectAirport: (iata: string) => void;
   onClearSelection: () => void;
+  /** Where the globe starts: the middle of the logged airports. */
+  home: [number, number];
 }
 
 const SELECTED = '#f59e0b';
@@ -26,12 +28,14 @@ const SELECTED = '#f59e0b';
 const SHEET = 0.28;
 const LIFT = 0.06; // extra space below the globe, as a share of the screen height
 const globePadding = () => ({ top: 0, left: 0, right: 0, bottom: Math.round(window.innerHeight * (SHEET + LIFT)) });
-function homeView() {
+function homeView(center: [number, number] = [-35, 32]) {
   const h = window.innerHeight, w = window.innerWidth;
   const diameter = Math.min(h * 0.6, w * 0.82);
-  // at zoom z the globe is 512·2^z / π pixels across
-  const zoom = Math.max(0.2, Math.min(2.2, Math.log2((diameter * Math.PI) / 512)));
-  return { center: [-35, 32] as [number, number], zoom };
+  // at zoom z the globe is 512·2^z / π pixels across; MapLibre enlarges it by 1/cos(latitude)
+  // when centred away from the equator, so take that back off
+  const latFix = Math.log2(Math.cos((center[1] * Math.PI) / 180));
+  const zoom = Math.max(0.2, Math.min(2.2, Math.log2((diameter * Math.PI) / 512) + latFix));
+  return { center, zoom };
 }
 
 type Feature = GeoJSON.Feature<GeoJSON.Geometry, Record<string, string | number>>;
@@ -68,7 +72,7 @@ function routeFeature(f: Flight, path = f.path): Feature {
   return {
     type: 'Feature',
     geometry: parts.length === 1 ? { type: 'LineString', coordinates: parts[0] } : { type: 'MultiLineString', coordinates: parts },
-    properties: { id: f.id, label: `${f.code} · ${f.origin} → ${f.destination} · ${f.date}` },
+    properties: { id: f.id, upcoming: f.upcoming ? 1 : 0, label: `${f.code} · ${f.origin} → ${f.destination} · ${f.date}${f.upcoming ? ' · upcoming' : ''}` },
   };
 }
 
@@ -122,10 +126,15 @@ export default function GlobeMap(props: GlobeMapProps) {
       map.addSource('head', { type: 'geojson', data: collection([]) });
 
       const line = { 'line-join': 'round', 'line-cap': 'round' } as const;
-      map.addLayer({ id: 'routes-glow', type: 'line', source: 'routes', layout: line,
+      const flown = ['!=', ['get', 'upcoming'], 1] as maplibregl.FilterSpecification;
+      map.addLayer({ id: 'routes-glow', type: 'line', source: 'routes', layout: line, filter: flown,
         paint: { 'line-color': PALETTES.map.routeGlow, 'line-width': 7, 'line-blur': 6, 'line-opacity': PALETTES.map.routeGlowOpacity } });
-      map.addLayer({ id: 'routes', type: 'line', source: 'routes', layout: line,
+      map.addLayer({ id: 'routes', type: 'line', source: 'routes', layout: line, filter: flown,
         paint: { 'line-color': PALETTES.map.route, 'line-width': 1.8, 'line-opacity': 0.9 } });
+      // flights that haven't happened yet: dashed
+      map.addLayer({ id: 'routes-upcoming', type: 'line', source: 'routes', layout: { 'line-join': 'round' },
+        filter: ['==', ['get', 'upcoming'], 1],
+        paint: { 'line-color': PALETTES.map.route, 'line-width': 1.6, 'line-opacity': 0.85, 'line-dasharray': [2, 2.5] } });
       map.addLayer({ id: 'routes-hit', type: 'line', source: 'routes', layout: line,
         paint: { 'line-color': '#000', 'line-width': 14, 'line-opacity': 0 } });
       map.addLayer({ id: 'selected-glow', type: 'line', source: 'selected', layout: line,
@@ -251,6 +260,15 @@ export default function GlobeMap(props: GlobeMapProps) {
     (map.getSource('airports') as GeoJSONSource).setData(collection(points));
   }, [flights, airports, replay, ready, selectedAirport]);
 
+  // ---- once the log has loaded, turn the globe to face it (unless someone already moved it) ----
+  const homeKey = props.home.join(',');
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !spinning.current) return;
+    const [lon, lat] = homeKey.split(',').map(Number);
+    map.easeTo({ ...homeView([lon, lat]), duration: 1200 });
+  }, [homeKey, ready]);
+
   // ---- selection highlight + camera ----
   useEffect(() => {
     const map = mapRef.current;
@@ -308,7 +326,7 @@ export default function GlobeMap(props: GlobeMapProps) {
 
   function resetView() {
     props.onClearSelection();
-    mapRef.current?.flyTo({ ...homeView(), pitch: 0, bearing: 0, duration: 2000 });
+    mapRef.current?.flyTo({ ...homeView(props.home), pitch: 0, bearing: 0, duration: 2000 });
   }
 
   return (

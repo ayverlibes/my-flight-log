@@ -177,6 +177,7 @@
     &.good i { color: var(--good); }
     &.warn i { color: var(--warn); }
     &.bad i { color: var(--bad); }
+    &.none { color: var(--ink-3); }
   }
 
   .badge {
