@@ -1,0 +1,163 @@
+.globe {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 120%, #0d1b3d 0%, #050914 55%, #02040a 100%);
+}
+
+/* Starfield: three layers of tiny dots, slowly twinkling */
+.globe-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, #fff, transparent),
+    radial-gradient(1px 1px at 120px 80px, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1.5px 1.5px at 200px 150px, #cfe8ff, transparent),
+    radial-gradient(1px 1px at 300px 40px, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1px 1px at 380px 220px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 60px 260px, rgba(200, 230, 255, 0.9), transparent),
+    radial-gradient(1px 1px at 250px 300px, rgba(255, 255, 255, 0.6), transparent);
+  background-size: 400px 320px;
+  animation: twinkle 7s ease-in-out infinite alternate;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 50px 120px, rgba(255, 255, 255, 0.5), transparent),
+      radial-gradient(1px 1px at 170px 20px, rgba(255, 255, 255, 0.6), transparent),
+      radial-gradient(1px 1px at 230px 190px, rgba(180, 220, 255, 0.6), transparent);
+    background-size: 260px 240px;
+    animation: twinkle 5s ease-in-out infinite alternate-reverse;
+  }
+}
+
+@keyframes twinkle {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .globe-stars,
+  .globe-stars::after {
+    animation: none;
+  }
+}
+
+.globe-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.globe-controls {
+  position: absolute;
+  top: 16px;
+  right: 56px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  z-index: 2;
+}
+
+.segmented {
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+
+  button {
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  button.on {
+    background: var(--accent);
+    color: #04121a;
+    font-weight: 600;
+  }
+}
+
+.chip {
+  border: 1px solid var(--line);
+  background: var(--glass);
+  color: var(--ink);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+
+  &.on {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 12px rgba(94, 234, 212, 0.35);
+  }
+
+  &:hover {
+    border-color: var(--accent);
+  }
+}
+
+/* MapLibre chrome, re-skinned for the night theme */
+.maplibregl-ctrl-group {
+  background: var(--glass) !important;
+  border: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+
+  button + button {
+    border-top-color: var(--line) !important;
+  }
+
+  .maplibregl-ctrl-icon {
+    filter: invert(1) brightness(1.2);
+  }
+}
+
+.maplibregl-ctrl-attrib {
+  background: rgba(5, 9, 20, 0.6) !important;
+  color: var(--ink-3);
+
+  a {
+    color: var(--ink-2);
+  }
+}
+
+.maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+
+.map-tooltip .maplibregl-popup-content {
+  background: var(--glass-strong);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.map-tooltip .maplibregl-popup-tip {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .globe-controls {
+    top: auto;
+    bottom: calc(30vh + 12px);
+    right: 12px;
+    left: 12px;
+    justify-content: center;
+  }
+}

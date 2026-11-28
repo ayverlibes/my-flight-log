@@ -9,9 +9,29 @@ To run locally:
 python3 main.py
 ```
 
+## Airport data
+
+`kml_utility/build_airports.py` turns the airport database into `app/public/airports.json`
+(coordinates, city, country and continent for every airport in the log). Re-run it after adding
+flights to a new airport:
+```
+cd kml_utility && python3 build_airports.py
+```
+
 ## React App
 
-React visualization built on top of the flight log database.
+A night-sky radar view of the logbook, built with React, TypeScript and [MapLibre](https://maplibre.org):
+
+- **3D globe** with satellite imagery (Esri), a dark "Night" map (CARTO), optional 3D terrain, a starfield and atmosphere.
+- **Glowing great-circle routes** and pulsing airports; hover for details, click to select.
+- **Replay** every flight in date order, or scrub through them on the timeline.
+- **Click any flight** (on the globe, in the logbook, or in the stats) to fly the camera to it and open a flight card.
+- **Airport cards**: visits, first and last visit, connections and recent flights.
+- **Stats**: totals, times around the Earth, progress to the Moon, longest, shortest and most-flown route, on-time rate,
+  countries and continents, flights per year (click a year to filter), top airports, airlines and aircraft, and seat classes.
+- **Mobile layout** with flight cards instead of a wide table.
+
+No map API key is needed.
 
 To run locally:
 ```
