@@ -17,7 +17,26 @@ const MACRO_COLOR: Record<string, string> = {
 
 /* ---------- meals ---------- */
 
-export function MealCard({ meal, entries, onAdd, onEdit }: { meal: Meal; entries: Entry[]; onAdd: () => void; onEdit: (e: Entry) => void }) {
+export interface RepeatOption {
+  label: string;
+  entries: Entry[];
+}
+
+export function MealCard({
+  meal,
+  entries,
+  onAdd,
+  onEdit,
+  repeat,
+  onRepeat,
+}: {
+  meal: Meal;
+  entries: Entry[];
+  onAdd: () => void;
+  onEdit: (e: Entry) => void;
+  repeat?: RepeatOption;
+  onRepeat?: (r: RepeatOption) => void;
+}) {
   const kcal = entries.reduce((s, e) => s + e.nutrients.kcal, 0);
   const protein = entries.reduce((s, e) => s + e.nutrients.protein, 0);
   return (
@@ -45,9 +64,19 @@ export function MealCard({ meal, entries, onAdd, onEdit }: { meal: Meal; entries
           ))}
         </ul>
       )}
-      <button className="add-line" onClick={onAdd}>
-        <span>+</span> Add {entries.length ? 'more' : 'food'}
-      </button>
+      <div className="meal-actions">
+        <button className="add-line" onClick={onAdd}>
+          <span>+</span> Add {entries.length ? 'more' : 'food'}
+        </button>
+        {!entries.length && repeat && onRepeat && (
+          <button className="repeat-line" onClick={() => onRepeat(repeat)} title={repeat.entries.map((e) => e.name).join(', ')}>
+            ↻ Repeat {repeat.label}’s {meal}
+            <small>
+              {repeat.entries.length} item{repeat.entries.length > 1 ? 's' : ''} · {fmt(repeat.entries.reduce((t, e) => t + e.nutrients.kcal, 0), 'kcal')} kcal
+            </small>
+          </button>
+        )}
+      </div>
     </article>
   );
 }

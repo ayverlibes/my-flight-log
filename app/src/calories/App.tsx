@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AddFood, { type AddFoodStart } from './components/AddFood';
-import { GapsCard, MealCard, MyFoodsCard, NutrientsCard, WeekCard } from './components/Cards';
+import { GapsCard, MealCard, MyFoodsCard, NutrientsCard, WeekCard, type RepeatOption } from './components/Cards';
 import Hero from './components/Hero';
 import Settings from './components/Settings';
-import { isoDate, prettyDate, shiftDate } from './lib/dates';
+import { isoDate, parseDate, prettyDate, shiftDate } from './lib/dates';
 import { readHealthFromUrl } from './lib/health';
 import { dayEnergy } from './lib/energy';
 import { totalFor } from './lib/nutrients';
@@ -60,6 +60,19 @@ export default function App() {
   const pretty = prettyDate(date);
   const isToday = date === isoDate();
 
+  /** The most recent earlier day (within two weeks) that has this meal logged. */
+  const repeatFor = (m: Meal): RepeatOption | undefined => {
+    for (let i = 1; i <= 14; i++) {
+      const d = shiftDate(date, -i);
+      const list = view.entries.filter((e) => e.date === d && e.meal === m).sort((a, b) => a.createdAt - b.createdAt);
+      if (list.length) {
+        const label = i === 1 ? 'yesterday' : i < 7 ? parseDate(d).toLocaleDateString(undefined, { weekday: 'long' }) : parseDate(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        return { label, entries: list };
+      }
+    }
+    return undefined;
+  };
+
   const pick = (c: FoodCandidate) => setSheet({ mode: 'portion', meal: isToday ? mealForNow() : 'snacks', candidate: c });
 
   return (
@@ -112,7 +125,18 @@ export default function App() {
       <main className="layout">
         <div className="layout__main">
           {MEALS.map((m) => (
-            <MealCard key={m} meal={m} entries={dayEntries.filter((e) => e.meal === m)} onAdd={() => setSheet({ mode: 'search', meal: m })} onEdit={(e) => setSheet({ mode: 'edit', entry: e })} />
+            <MealCard
+              key={m}
+              meal={m}
+              entries={dayEntries.filter((e) => e.meal === m)}
+              onAdd={() => setSheet({ mode: 'search', meal: m })}
+              onEdit={(e) => setSheet({ mode: 'edit', entry: e })}
+              repeat={repeatFor(m)}
+              onRepeat={(r) => {
+                actions.repeatEntries(r.entries, date, m);
+                say({ text: `Logged ${r.entries.length} item${r.entries.length > 1 ? 's' : ''} to ${m}` });
+              }}
+            />
           ))}
         </div>
         <aside className="layout__side">

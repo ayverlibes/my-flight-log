@@ -14,7 +14,10 @@ export function readHealthFromUrl(): Omit<HealthDay, 'updatedAt'> | null {
   const n = (k: string) => {
     const raw = params.get(k);
     if (raw == null || raw === '') return undefined;
-    const v = parseFloat(raw.replace(/,/g, '.').replace(/[^\d.]/g, ''));
+    // Shortcuts may send "1,540", "1.540", "1 540 kcal" or "1540,5" depending on the phone's region
+    let t = raw.replace(/[^\d.,]/g, '');
+    t = t.replace(/[.,](?=\d{3}(\D|$))/g, ''); // thousands separators
+    const v = parseFloat(t.replace(',', '.'));
     return Number.isFinite(v) ? Math.round(v) : undefined;
   };
   const date = /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') ?? '') ? params.get('date')! : isoDate();

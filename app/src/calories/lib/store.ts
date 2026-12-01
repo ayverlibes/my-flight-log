@@ -211,6 +211,18 @@ export function useTracker() {
           return { ...d, foods: [...d.foods.filter((f) => f.id !== food.id), food], entries: [...d.entries, e] };
         });
       },
+      /** Copy earlier entries (e.g. last Monday's breakfast) onto another day and meal. */
+      repeatEntries(source: Entry[], date: string, meal: Entry['meal']) {
+        const now = Date.now();
+        mutate((d) => ({
+          ...d,
+          entries: [...d.entries, ...source.map((e, i) => ({ ...e, id: uid(), date, meal, deleted: false, createdAt: now + i, updatedAt: now + i }))],
+          foods: d.foods.map((f) => {
+            const n = source.filter((e) => e.foodId === f.id).length;
+            return n ? { ...f, uses: f.uses + n, lastUsed: date, updatedAt: now } : f;
+          }),
+        }));
+      },
       updateEntry(id: string, patch: Partial<Entry>) {
         mutate((d) => ({ ...d, entries: d.entries.map((e) => (e.id === id ? { ...e, ...patch, updatedAt: Date.now() } : e)) }));
       },
