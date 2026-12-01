@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AddFood, { type AddFoodStart } from './components/AddFood';
-import { CaloriesCard, EnergyCard, GapsCard, MealCard, MyFoodsCard, NutrientsCard, WeekCard } from './components/Cards';
+import { GapsCard, MealCard, MyFoodsCard, NutrientsCard, WeekCard } from './components/Cards';
+import Hero from './components/Hero';
 import Settings from './components/Settings';
 import { isoDate, prettyDate, shiftDate } from './lib/dates';
 import { readHealthFromUrl } from './lib/health';
@@ -96,31 +97,37 @@ export default function App() {
         </button>
       </section>
 
-      <main className="board">
-        <CaloriesCard eaten={eaten} targets={targets} burn={burn} note={dayNote(eaten, targets)} />
-        <MealCard meal="breakfast" entries={dayEntries.filter((e) => e.meal === 'breakfast')} onAdd={() => setSheet({ mode: 'search', meal: 'breakfast' })} onEdit={(e) => setSheet({ mode: 'edit', entry: e })} />
-        <EnergyCard
-          eaten={eaten.kcal}
-          burn={burn}
-          day={healthDay}
-          onHelp={() => setSettings('health')}
-          onSave={(resting, active) => actions.setHealth({ date, resting, active, steps: healthDay?.steps, source: 'manual' })}
-        />
-        {MEALS.filter((m) => m !== 'breakfast').map((m) => (
-          <MealCard key={m} meal={m} entries={dayEntries.filter((e) => e.meal === m)} onAdd={() => setSheet({ mode: 'search', meal: m })} onEdit={(e) => setSheet({ mode: 'edit', entry: e })} />
-        ))}
-        <GapsCard eaten={eaten} targets={targets} foods={view.foods} onPick={pick} />
-        <NutrientsCard eaten={eaten} targets={targets} />
-        <MyFoodsCard
-          foods={view.foods}
-          onPick={pick}
-          onToggleFav={(f) => actions.updateFood(f.id, { favorite: !f.favorite })}
-          onForget={(f) => {
-            actions.forgetFood(f.id);
-            say({ text: `Forgot ${f.name}`, undo: () => actions.updateFood(f.id, { deleted: false }) });
-          }}
-        />
-        <WeekCard date={date} entries={view.entries} health={view.health} target={targets.kcal} burnOf={burnOf} onPick={setDate} />
+      <Hero
+        eaten={eaten}
+        targets={targets}
+        burn={burn}
+        mode={view.settings.budget ?? 'goal'}
+        day={healthDay}
+        note={dayNote(eaten, targets)}
+        onHealthHelp={() => setSettings('health')}
+        onSaveBurn={(resting, active) => actions.setHealth({ date, resting, active, steps: healthDay?.steps, source: 'manual' })}
+      />
+
+      <main className="layout">
+        <div className="layout__main">
+          {MEALS.map((m) => (
+            <MealCard key={m} meal={m} entries={dayEntries.filter((e) => e.meal === m)} onAdd={() => setSheet({ mode: 'search', meal: m })} onEdit={(e) => setSheet({ mode: 'edit', entry: e })} />
+          ))}
+        </div>
+        <aside className="layout__side">
+          <GapsCard eaten={eaten} targets={targets} foods={view.foods} onPick={pick} />
+          <NutrientsCard eaten={eaten} targets={targets} />
+          <MyFoodsCard
+            foods={view.foods}
+            onPick={pick}
+            onToggleFav={(f) => actions.updateFood(f.id, { favorite: !f.favorite })}
+            onForget={(f) => {
+              actions.forgetFood(f.id);
+              say({ text: `Forgot ${f.name}`, undo: () => actions.updateFood(f.id, { deleted: false }) });
+            }}
+          />
+          <WeekCard date={date} entries={view.entries} health={view.health} target={targets.kcal} burnOf={burnOf} onPick={setDate} />
+        </aside>
       </main>
 
       <button className="fab" onClick={() => setSheet({ mode: 'search', meal: isToday ? mealForNow() : 'snacks' })} aria-label="Add food">

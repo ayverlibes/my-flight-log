@@ -60,7 +60,7 @@ View at [localhost:5173](localhost:5173)
 
 ## Nourish — calorie tracker (`/calories/`)
 
-A second page on the same site (`app/calories/index.html`, code in `app/src/calories/`): a Pinterest-style board for the day's food.
+A second page on the same site (`app/calories/index.html`, code in `app/src/calories/`): a black, open board for the day’s food: calories left up top, eaten and burned beside it.
 
 - **Log food** with the + button: search the built-in basics, **USDA FoodData Central** and **Open Food Facts**, or enter nutrition by hand.
   Log by servings or grams, into breakfast / lunch / dinner / snacks. Tap any entry to change or remove it.

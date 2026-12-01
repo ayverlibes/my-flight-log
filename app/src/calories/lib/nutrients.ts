@@ -1,4 +1,4 @@
-import type { Entry, HealthDay, NutrientKey, Nutrients, Profile } from './types';
+import type { BudgetMode, Entry, HealthDay, NutrientKey, Nutrients, Profile } from './types';
 
 export const ZERO: Nutrients = { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, sodium: 0 };
 
@@ -105,4 +105,27 @@ export function burnFor(day: HealthDay | undefined, profile: Profile): Burn {
   const active = day?.active;
   const total = resting != null || active != null ? (resting ?? 0) + (active ?? 0) : undefined;
   return { resting, active, total, restingEstimated: day?.resting == null && est != null };
+}
+
+export interface Budget {
+  /** calories available today */
+  budget: number;
+  left: number;
+  /** the sum, for showing the working: e.g. [["goal", 2000], ["active", 300], ["eaten", -1138]] */
+  parts: [label: string, value: number][];
+}
+
+/**
+ * "goal": your daily goal plus whatever exercise you've done (the usual way — resting burn is
+ * already in the goal). "burned": everything Apple Health says you burned today.
+ */
+export function budgetFor(mode: BudgetMode, goal: number, burn: Burn, eaten: number): Budget {
+  if (mode === 'burned' && burn.total != null) {
+    return { budget: burn.total, left: burn.total - eaten, parts: [['burned', burn.total], ['eaten', -eaten]] };
+  }
+  const active = burn.active ?? 0;
+  const parts: [string, number][] = [['goal', goal]];
+  if (active) parts.push(['active', active]);
+  parts.push(['eaten', -eaten]);
+  return { budget: goal + active, left: goal + active - eaten, parts };
 }

@@ -67,9 +67,13 @@ export interface Profile {
   weightKg?: number;
 }
 
+/** How "calories left" is worked out: goal + active exercise − eaten, or everything burned − eaten. */
+export type BudgetMode = 'goal' | 'burned';
+
 export interface Settings {
   targets: Nutrients;
   profile: Profile;
+  budget?: BudgetMode;
   updatedAt: number;
 }
 

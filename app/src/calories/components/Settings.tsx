@@ -5,7 +5,7 @@ import type { GitHubConfig } from '../lib/github';
 import { shortcutUrl } from '../lib/health';
 import { DEFAULT_TARGETS, KEYS, LABEL, UNIT, estimateResting } from '../lib/nutrients';
 import type { Tracker } from '../lib/store';
-import type { Nutrients, Profile, TrackerData } from '../lib/types';
+import type { BudgetMode, Nutrients, Profile, TrackerData } from '../lib/types';
 
 type Tab = 'goals' | 'health' | 'sync';
 
@@ -36,6 +36,7 @@ function Goals({ tracker }: { tracker: Tracker }) {
   const s = tracker.view.settings;
   const [targets, setTargets] = useState<Record<string, string>>(() => Object.fromEntries(KEYS.map((k) => [k, String(s.targets[k])])));
   const [profile, setProfile] = useState<Profile>(s.profile);
+  const [budget, setBudget] = useState<BudgetMode>(s.budget ?? 'goal');
   const [saved, setSaved] = useState(false);
   const est = estimateResting(profile);
 
@@ -46,7 +47,7 @@ function Goals({ tracker }: { tracker: Tracker }) {
         e.preventDefault();
         const t = { ...DEFAULT_TARGETS };
         for (const k of KEYS) t[k] = numOrUndef(targets[k]) ?? DEFAULT_TARGETS[k];
-        tracker.actions.setSettings({ targets: t as Nutrients, profile });
+        tracker.actions.setSettings({ targets: t as Nutrients, profile, budget });
         setSaved(true);
         window.setTimeout(() => setSaved(false), 1800);
       }}
@@ -62,6 +63,21 @@ function Goals({ tracker }: { tracker: Tracker }) {
           </label>
         ))}
       </div>
+
+      <h3 className="kicker">Calories left</h3>
+      <div className="seg seg--wide seg--stack" role="radiogroup" aria-label="How calories left is worked out">
+        <button type="button" role="radio" aria-checked={budget === 'goal'} className={budget === 'goal' ? 'on' : ''} onClick={() => setBudget('goal')}>
+          Goal + exercise − eaten
+        </button>
+        <button type="button" role="radio" aria-checked={budget === 'burned'} className={budget === 'burned' ? 'on' : ''} onClick={() => setBudget('burned')}>
+          Total burned − eaten
+        </button>
+      </div>
+      <p className="note">
+        {budget === 'goal'
+          ? 'Your goal already covers your resting burn, so only Apple Health’s active (exercise) calories are added.'
+          : 'Uses everything Apple Health says you burned (resting + active). Resting keeps adding up through the day, so this starts low each morning.'}
+      </p>
 
       <h3 className="kicker">About you <small>(optional — estimates resting burn when Health hasn’t sent it)</small></h3>
       <div className="field-grid">
