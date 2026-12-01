@@ -209,21 +209,24 @@ function Sync({ tracker }: { tracker: Tracker }) {
     <div className="settings prose">
       <h3 className="kicker">Save to GitHub</h3>
       <p>
-        Your log is kept on this device and, once connected, saved as <code>{c.path || 'data/calories.json'}</code> in a GitHub
-        repository — so it’s backed up, has full history, and every device stays in step.
+        Your log is kept on this device and, once connected, saved as <code>{c.path || 'calories.json'}</code> in a GitHub repository —
+        so it’s backed up, has full history, and every device stays in step.
       </p>
-      <p className="note note--warn">
-        Anything in a <b>public</b> repository is public. For a private log, create a private repo (e.g. <i>my-tracker-data</i>)
-        and point this at it.
+      <p className="note">
+        Saved to your <b>private</b> repository <code>{c.owner || 'you'}/{c.repo || 'my-tracker-data'}</code> — only you can see it.
       </p>
       <ol>
         <li>
-          GitHub → Settings → Developer settings → <b>Fine-grained tokens</b> → Generate new token.
+          On GitHub: profile picture → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new
+          token.
         </li>
         <li>
-          Repository access: <i>Only select repositories</i> → your data repo. Permissions: <b>Contents: Read and write</b>.
+          Expiration: up to a year. Repository access: <i>Only select repositories</i> → <b>{c.repo || 'my-tracker-data'}</b>.
         </li>
-        <li>Paste the token below. It stays in this browser only.</li>
+        <li>
+          Permissions → Repository permissions → <b>Contents: Read and write</b>. Generate, copy, and paste it below. It stays in this
+          browser only — do this once on each device.
+        </li>
       </ol>
       <form
         onSubmit={(e) => {

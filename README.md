@@ -73,6 +73,6 @@ A second page on the same site (`app/calories/index.html`, code in `app/src/calo
 - **Apple Health**: an iPhone Shortcut sends the day's Resting and Active Energy to the page
   (`…/calories/#health?date=YYYY-MM-DD&resting=…&active=…&steps=…`); the Energy card compares eaten vs burned.
   Step-by-step instructions are in the app under **Settings → Apple Health**. Numbers can also be typed in.
-- **Saved to GitHub**: data is kept on the device and, once a fine-grained token (Contents: read & write) is added under
-  **Settings → Sync & data**, saved as a JSON file in a repository you choose, merged across devices.
-  Use a **private** repository — anything in a public one is public.
+- **Saved to GitHub, privately**: data is kept on the device and, once a fine-grained token (Contents: read & write on that
+  repo only) is added under **Settings → Sync & data**, saved as `calories.json` in the private repository
+  `my-tracker-data` and merged across devices. The site is public; the log is not.

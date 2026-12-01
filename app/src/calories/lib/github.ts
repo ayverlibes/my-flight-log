@@ -15,16 +15,16 @@ export interface GitHubConfig {
 
 const KEY = 'nourish:github:v1';
 
-/** On username.github.io/repo/… guess the repo the site is served from. */
-function guessRepo(): { owner: string; repo: string } {
-  const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
-  const first = location.pathname.split('/').filter(Boolean)[0];
-  return { owner: m?.[1] ?? '', repo: m && first && first !== 'calories' ? first : '' };
+/** The private repository the tracker data lives in (the site itself is public, the data isn't). */
+const DATA_REPO = 'my-tracker-data';
+
+/** On username.github.io/… the owner is the GitHub username. */
+function guessOwner(): string {
+  return location.hostname.match(/^([^.]+)\.github\.io$/i)?.[1] ?? '';
 }
 
 export function loadGitHubConfig(): GitHubConfig {
-  const guess = guessRepo();
-  const base: GitHubConfig = { owner: guess.owner, repo: guess.repo, branch: 'main', path: 'data/calories.json', token: '' };
+  const base: GitHubConfig = { owner: guessOwner(), repo: DATA_REPO, branch: 'main', path: 'calories.json', token: '' };
   try {
     const raw = localStorage.getItem(KEY);
     return raw ? { ...base, ...(JSON.parse(raw) as Partial<GitHubConfig>) } : base;
