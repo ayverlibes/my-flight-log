@@ -31,10 +31,9 @@ export interface Suggestion {
  * Ranks foods by how much of the remaining protein/fiber gap one serving closes, per calorie,
  * without blowing past the calories left. Foods you already eat get a small boost.
  */
-export function suggest(eaten: Nutrients, targets: Nutrients, myFoods: Food[], limit = 4): Suggestion[] {
+export function suggest(eaten: Nutrients, targets: Nutrients, myFoods: Food[], kcalLeft = targets.kcal - eaten.kcal, limit = 4): Suggestion[] {
   const gaps = findGaps(eaten, targets).filter((g) => g.key === 'protein' || g.key === 'fiber');
   if (!gaps.length) return [];
-  const kcalLeft = targets.kcal - eaten.kcal;
 
   const pool: { food: FoodCandidate; mine: boolean }[] = [
     ...myFoods.map((f) => ({

@@ -5,10 +5,11 @@ import Hero from './components/Hero';
 import Settings from './components/Settings';
 import { isoDate, prettyDate, shiftDate } from './lib/dates';
 import { readHealthFromUrl } from './lib/health';
-import { burnFor, totalFor } from './lib/nutrients';
+import { dayEnergy } from './lib/energy';
+import { totalFor } from './lib/nutrients';
 import { useTracker } from './lib/store';
 import { dayNote } from './lib/suggest';
-import { MEALS, type FoodCandidate, type HealthDay, type Meal } from './lib/types';
+import { MEALS, type FoodCandidate, type Meal } from './lib/types';
 
 function mealForNow(): Meal {
   const h = new Date().getHours();
@@ -54,8 +55,8 @@ export default function App() {
   const eaten = useMemo(() => totalFor(dayEntries), [dayEntries]);
   const targets = view.settings.targets;
   const healthDay = view.health.find((h) => h.date === date);
-  const burn = burnFor(healthDay, view.settings.profile);
-  const burnOf = useCallback((d?: HealthDay) => burnFor(d, view.settings.profile), [view.settings.profile]);
+  const energy = dayEnergy(date, view.health, view.settings, eaten.kcal);
+  const energyOf = useCallback((d: string, kcal: number) => dayEnergy(d, view.health, view.settings, kcal), [view.health, view.settings]);
   const pretty = prettyDate(date);
   const isToday = date === isoDate();
 
@@ -100,8 +101,8 @@ export default function App() {
       <Hero
         eaten={eaten}
         targets={targets}
-        burn={burn}
-        mode={view.settings.budget ?? 'goal'}
+        energy={energy}
+        isToday={isToday}
         day={healthDay}
         note={dayNote(eaten, targets)}
         onHealthHelp={() => setSettings('health')}
@@ -115,7 +116,7 @@ export default function App() {
           ))}
         </div>
         <aside className="layout__side">
-          <GapsCard eaten={eaten} targets={targets} foods={view.foods} onPick={pick} />
+          <GapsCard eaten={eaten} targets={targets} kcalLeft={energy.left} foods={view.foods} onPick={pick} />
           <NutrientsCard eaten={eaten} targets={targets} />
           <MyFoodsCard
             foods={view.foods}
@@ -126,7 +127,7 @@ export default function App() {
               say({ text: `Forgot ${f.name}`, undo: () => actions.updateFood(f.id, { deleted: false }) });
             }}
           />
-          <WeekCard date={date} entries={view.entries} health={view.health} target={targets.kcal} burnOf={burnOf} onPick={setDate} />
+          <WeekCard date={date} entries={view.entries} energyOf={energyOf} onPick={setDate} />
         </aside>
       </main>
 

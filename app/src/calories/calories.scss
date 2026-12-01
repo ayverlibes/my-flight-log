@@ -785,7 +785,7 @@ button {
     box-shadow: var(--shadow);
   }
   &--fav span {
-    color: var(--carbs);
+    color: var(--ink);
   }
 }
 
@@ -819,7 +819,7 @@ button {
   font-size: 1.1rem;
   color: var(--ink-3);
   &.on {
-    color: var(--carbs);
+    color: var(--ink);
   }
 }
 
@@ -833,15 +833,6 @@ button {
   margin-top: 16px;
   --label: 22px; /* day letter + gap under each bar */
 
-  &__target {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: calc(var(--label) + (100% - var(--label)) * var(--p));
-    border-top: 1.5px dashed var(--ink-3);
-    pointer-events: none;
-    opacity: 0.6;
-  }
   &__day {
     display: grid;
     grid-template-rows: 1fr 16px;
@@ -856,7 +847,7 @@ button {
       color: var(--ink);
       font-weight: 600;
       .week__bar {
-        background: var(--eaten);
+        --base: var(--eaten);
       }
     }
   }
@@ -873,8 +864,17 @@ button {
     max-width: 26px;
     min-height: 2px;
     border-radius: 8px 8px 3px 3px;
-    background: rgba(255, 255, 255, 0.22);
+    --base: rgba(255, 255, 255, 0.22);
+    --within: 100%;
+    background: linear-gradient(to top, var(--base) var(--within), var(--over) var(--within));
     transition: height 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  &__budget {
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    border-top: 2px solid var(--accent);
+    opacity: 0.85;
   }
   &__burn {
     position: absolute;
@@ -1437,4 +1437,9 @@ select {
 .seg--stack button {
   font-size: 0.78rem;
   padding: 9px 10px;
+}
+
+.chips--tight {
+  margin: 0;
+  flex-wrap: nowrap;
 }

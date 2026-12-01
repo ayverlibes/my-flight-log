@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import Ring from './Ring';
-import { LABEL, budgetFor, fmt, type Burn } from '../lib/nutrients';
-import type { BudgetMode, HealthDay, NutrientKey, Nutrients } from '../lib/types';
+import { BASIS_NOTE, type DayEnergy } from '../lib/energy';
+import { LABEL, fmt } from '../lib/nutrients';
+import type { HealthDay, NutrientKey, Nutrients } from '../lib/types';
 
 interface Props {
   eaten: Nutrients;
   targets: Nutrients;
-  burn: Burn;
-  mode: BudgetMode;
+  energy: DayEnergy;
+  isToday: boolean;
   day?: HealthDay;
   note?: string;
   onSaveBurn: (resting?: number, active?: number) => void;
@@ -18,14 +19,16 @@ interface Props {
  * The top of the page, in order of importance: calories left (big), then what was eaten and
  * burned (smaller), then the three macros.
  */
-export default function Hero({ eaten, targets, burn, mode, day, note, onSaveBurn, onHealthHelp }: Props) {
+export default function Hero({ eaten, targets, energy: b, isToday, day, note, onSaveBurn, onHealthHelp }: Props) {
   const [editing, setEditing] = useState(false);
   const [r, setR] = useState('');
   const [a, setA] = useState('');
-  const b = budgetFor(mode, targets.kcal, burn, eaten.kcal);
+  const burn = b.burn;
   const over = b.left < 0;
   // the two small rings share a scale so they can be compared at a glance
-  const scale = Math.max(targets.kcal, eaten.kcal, burn.total ?? 0, 1);
+  const scale = Math.max(b.budget, eaten.kcal, burn.total ?? 0, b.projectedTotal ?? 0, 1);
+  // "by tonight" only when the day is still going and more burn is expected
+  const tonight = isToday && b.mode === 'projected' && b.projectedTotal != null && burn.total != null && b.projectedTotal > burn.total + 20;
 
   const startEdit = () => {
     setR(day?.resting != null ? String(day.resting) : '');
@@ -50,7 +53,7 @@ export default function Hero({ eaten, targets, burn, mode, day, note, onSaveBurn
           </Ring>
           <div className="hero__label" style={{ color: 'var(--eaten)' }}>
             Eaten
-            <small>goal {fmt(targets.kcal, 'kcal')}</small>
+            <small>of {fmt(b.budget, 'kcal')} budget</small>
           </div>
         </div>
 
@@ -82,6 +85,11 @@ export default function Hero({ eaten, targets, burn, mode, day, note, onSaveBurn
                 <br />
                 <i className="dot" style={{ background: 'var(--active)' }} />
                 {burn.active != null ? fmt(burn.active, 'kcal') : '—'} active
+                {tonight && (
+                  <>
+                    <br />≈ {fmt(b.projectedTotal!, 'kcal')} by tonight
+                  </>
+                )}
               </small>
             ) : (
               <small>
@@ -102,7 +110,8 @@ export default function Hero({ eaten, targets, burn, mode, day, note, onSaveBurn
           </span>
         ))}
         <span className="hero__edit">
-          {day?.source === 'shortcut' && <>Apple Health · {new Date(day.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · </>}
+          {b.mode === 'projected' && BASIS_NOTE[b.basis] && <>{BASIS_NOTE[b.basis]} · </>}
+          {day?.source === 'shortcut' && <>Apple Health {new Date(day.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · </>}
           <button className="link" onClick={() => (editing ? setEditing(false) : startEdit())}>
             {editing ? 'Cancel' : 'Edit burned'}
           </button>

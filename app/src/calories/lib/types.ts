@@ -67,13 +67,19 @@ export interface Profile {
   weightKg?: number;
 }
 
-/** How "calories left" is worked out: goal + active exercise − eaten, or everything burned − eaten. */
-export type BudgetMode = 'goal' | 'burned';
+/**
+ * How "calories left" is worked out:
+ *  projected — projected total burn (Apple Health) − target deficit − eaten
+ *  goal      — fixed calorie goal + active exercise − eaten
+ */
+export type BudgetMode = 'projected' | 'goal';
 
 export interface Settings {
   targets: Nutrients;
   profile: Profile;
   budget?: BudgetMode;
+  /** kcal a day to eat under what you burn (0 = maintain) */
+  deficit?: number;
   updatedAt: number;
 }
 

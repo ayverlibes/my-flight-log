@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { foodToCandidate } from '../lib/store';
 import { lastNDays, shortWeekday } from '../lib/dates';
-import { IS_LIMIT, LABEL, UNIT, fmt, macroSplit, type Burn } from '../lib/nutrients';
+import type { DayEnergy } from '../lib/energy';
+import { IS_LIMIT, LABEL, UNIT, fmt, macroSplit } from '../lib/nutrients';
 import { findGaps, suggest } from '../lib/suggest';
-import type { Entry, Food, FoodCandidate, HealthDay, Meal, NutrientKey, Nutrients } from '../lib/types';
+import type { Entry, Food, FoodCandidate, Meal, NutrientKey, Nutrients } from '../lib/types';
 
 const MACRO_COLOR: Record<string, string> = {
   protein: 'var(--protein)',
@@ -102,9 +103,9 @@ export function NutrientsCard({ eaten, targets }: { eaten: Nutrients; targets: N
 
 /* ---------- fill the gaps ---------- */
 
-export function GapsCard({ eaten, targets, foods, onPick }: { eaten: Nutrients; targets: Nutrients; foods: Food[]; onPick: (c: FoodCandidate) => void }) {
+export function GapsCard({ eaten, targets, kcalLeft, foods, onPick }: { eaten: Nutrients; targets: Nutrients; kcalLeft: number; foods: Food[]; onPick: (c: FoodCandidate) => void }) {
   const gaps = findGaps(eaten, targets);
-  const ideas = suggest(eaten, targets, foods);
+  const ideas = suggest(eaten, targets, foods, kcalLeft);
   return (
     <article className="block">
       <h2 className="block__title">Fill the gaps</h2>
@@ -201,42 +202,45 @@ export function MyFoodsCard({ foods, onPick, onToggleFav, onForget }: { foods: F
 
 /* ---------- week ---------- */
 
-export function WeekCard({
-  date,
-  entries,
-  health,
-  target,
-  burnOf,
-  onPick,
-}: {
-  date: string;
-  entries: Entry[];
-  health: HealthDay[];
-  target: number;
-  burnOf: (d?: HealthDay) => Burn;
-  onPick: (d: string) => void;
-}) {
+export function WeekCard({ date, entries, energyOf, onPick }: { date: string; entries: Entry[]; energyOf: (d: string, eaten: number) => DayEnergy; onPick: (d: string) => void }) {
   const days = lastNDays(date, 7).map((d) => {
     const eaten = entries.filter((e) => e.date === d).reduce((s, e) => s + e.nutrients.kcal, 0);
-    const burned = burnOf(health.find((h) => h.date === d)).total;
-    return { d, eaten, burned };
+    const en = energyOf(d, eaten);
+    return { d, eaten, budget: en.budget, burned: en.burn.total };
   });
-  const max = Math.max(target * 1.2, ...days.map((x) => x.eaten), ...days.map((x) => x.burned ?? 0), 1);
+  const max = Math.max(...days.map((x) => Math.max(x.eaten, x.budget, x.burned ?? 0)), 1) * 1.08;
   const logged = days.filter((x) => x.eaten > 0);
   const avg = logged.length ? logged.reduce((s, x) => s + x.eaten, 0) / logged.length : 0;
+  const net = logged.reduce((s, x) => s + (x.budget - x.eaten), 0);
 
   return (
     <article className="block">
       <div className="card__head">
         <h2 className="block__title">Last 7 days</h2>
-        {avg > 0 && <span className="meal-total">avg {fmt(avg, 'kcal')} kcal</span>}
+        {avg > 0 && (
+          <span className="meal-total">
+            avg {fmt(avg, 'kcal')} kcal · {net >= 0 ? `${fmt(net, 'kcal')} under` : `${fmt(-net, 'kcal')} over`} budget
+          </span>
+        )}
       </div>
       <div className="week">
-        <div className="week__target" style={{ '--p': target / max } as React.CSSProperties} title={`Target ${target} kcal`} />
         {days.map((x) => (
-          <button key={x.d} className={`week__day ${x.d === date ? 'on' : ''}`} onClick={() => onPick(x.d)} aria-label={`${x.d}: ${Math.round(x.eaten)} kcal eaten`}>
+          <button
+            key={x.d}
+            className={`week__day ${x.d === date ? 'on' : ''}`}
+            onClick={() => onPick(x.d)}
+            aria-label={`${x.d}: ${Math.round(x.eaten)} kcal eaten of ${Math.round(x.budget)} budget`}
+          >
             <div className="week__col">
-              <i className="week__bar" style={{ height: `${(x.eaten / max) * 100}%` }} />
+              <i
+                className="week__bar"
+                style={{
+                  height: `${(x.eaten / max) * 100}%`,
+                  // only the part above the budget turns red
+                  ...(x.eaten > x.budget ? { '--within': `${(x.budget / x.eaten) * 100}%` } : {}),
+                } as React.CSSProperties}
+              />
+              <i className="week__budget" style={{ bottom: `${(x.budget / max) * 100}%` }} />
               {x.burned != null && <i className="week__burn" style={{ bottom: `${(x.burned / max) * 100}%` }} />}
             </div>
             <span>{shortWeekday(x.d)}</span>
@@ -248,7 +252,7 @@ export function WeekCard({
           <i style={{ background: 'var(--eaten)' }} /> Eaten
         </span>
         <span>
-          <i className="legend__line" /> Target
+          <i className="legend__line" style={{ borderColor: 'var(--accent)' }} /> Budget
         </span>
         <span>
           <i style={{ background: 'var(--active)', borderRadius: 99 }} /> Burned

@@ -35,7 +35,8 @@ function normalize(d: Partial<TrackerData> | null | undefined): TrackerData {
     settings: {
       targets: { ...base.settings.targets, ...(d.settings?.targets ?? {}) },
       profile: { ...(d.settings?.profile ?? {}) },
-      budget: d.settings?.budget ?? 'goal',
+      budget: d.settings?.budget === 'goal' ? 'goal' : 'projected',
+      deficit: d.settings?.deficit ?? 0,
       updatedAt: d.settings?.updatedAt ?? 0,
     },
     foods: Array.isArray(d.foods) ? d.foods : [],

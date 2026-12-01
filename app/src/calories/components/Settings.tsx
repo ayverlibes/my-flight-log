@@ -36,7 +36,8 @@ function Goals({ tracker }: { tracker: Tracker }) {
   const s = tracker.view.settings;
   const [targets, setTargets] = useState<Record<string, string>>(() => Object.fromEntries(KEYS.map((k) => [k, String(s.targets[k])])));
   const [profile, setProfile] = useState<Profile>(s.profile);
-  const [budget, setBudget] = useState<BudgetMode>(s.budget ?? 'goal');
+  const [budget, setBudget] = useState<BudgetMode>(s.budget ?? 'projected');
+  const [deficit, setDeficit] = useState(String(s.deficit ?? 0));
   const [saved, setSaved] = useState(false);
   const est = estimateResting(profile);
 
@@ -47,37 +48,62 @@ function Goals({ tracker }: { tracker: Tracker }) {
         e.preventDefault();
         const t = { ...DEFAULT_TARGETS };
         for (const k of KEYS) t[k] = numOrUndef(targets[k]) ?? DEFAULT_TARGETS[k];
-        tracker.actions.setSettings({ targets: t as Nutrients, profile, budget });
+        tracker.actions.setSettings({ targets: t as Nutrients, profile, budget, deficit: Math.max(0, Math.round(parseFloat(deficit) || 0)) });
         setSaved(true);
         window.setTimeout(() => setSaved(false), 1800);
       }}
     >
+      <h3 className="kicker">Calories left</h3>
+      <div className="seg seg--wide seg--stack" role="radiogroup" aria-label="How calories left is worked out">
+        <button type="button" role="radio" aria-checked={budget === 'projected'} className={budget === 'projected' ? 'on' : ''} onClick={() => setBudget('projected')}>
+          What I burn − deficit
+        </button>
+        <button type="button" role="radio" aria-checked={budget === 'goal'} className={budget === 'goal' ? 'on' : ''} onClick={() => setBudget('goal')}>
+          Fixed goal + exercise
+        </button>
+      </div>
+      {budget === 'projected' ? (
+        <>
+          <p className="note">
+            Calories left = projected burn − deficit − eaten. Projected burn is a full day of resting energy (from your past week in Apple
+            Health) plus the active energy you’ve earned so far, so it grows as you move.
+          </p>
+          <div className="field-row field-row--end">
+            <label className="field">
+              <span>
+                Target deficit <small>kcal / day</small>
+              </span>
+              <input inputMode="numeric" value={deficit} onChange={(e) => setDeficit(e.target.value)} placeholder="0" />
+            </label>
+            <div className="chips chips--tight">
+              {[0, 250, 500].map((v) => (
+                <button type="button" key={v} className={`chip ${Number(deficit || 0) === v ? 'chip--on' : ''}`} onClick={() => setDeficit(String(v))}>
+                  {v === 0 ? 'Maintain' : v}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="note">0 maintains your weight. About 500 a day is roughly 1 lb (0.45 kg) a week.</p>
+        </>
+      ) : (
+        <p className="note">Uses the Calories target below. It should be about your resting burn — only Apple Health’s active energy is added on top.</p>
+      )}
+
       <h3 className="kicker">Daily targets</h3>
       <div className="field-grid">
         {KEYS.map((k) => (
           <label className="field" key={k}>
             <span>
-              {LABEL[k]} <small>{UNIT[k]}{k === 'sugar' || k === 'sodium' ? ' · max' : ''}</small>
+              {k === 'kcal' && budget === 'projected' ? 'Calories (fallback)' : LABEL[k]}{' '}
+              <small>
+                {UNIT[k]}
+                {k === 'sugar' || k === 'sodium' ? ' · max' : ''}
+              </small>
             </span>
             <input inputMode="decimal" value={targets[k]} onChange={(e) => setTargets({ ...targets, [k]: e.target.value })} />
           </label>
         ))}
       </div>
-
-      <h3 className="kicker">Calories left</h3>
-      <div className="seg seg--wide seg--stack" role="radiogroup" aria-label="How calories left is worked out">
-        <button type="button" role="radio" aria-checked={budget === 'goal'} className={budget === 'goal' ? 'on' : ''} onClick={() => setBudget('goal')}>
-          Goal + exercise − eaten
-        </button>
-        <button type="button" role="radio" aria-checked={budget === 'burned'} className={budget === 'burned' ? 'on' : ''} onClick={() => setBudget('burned')}>
-          Total burned − eaten
-        </button>
-      </div>
-      <p className="note">
-        {budget === 'goal'
-          ? 'Your goal already covers your resting burn, so only Apple Health’s active (exercise) calories are added.'
-          : 'Uses everything Apple Health says you burned (resting + active). Resting keeps adding up through the day, so this starts low each morning.'}
-      </p>
 
       <h3 className="kicker">About you <small>(optional — estimates resting burn when Health hasn’t sent it)</small></h3>
       <div className="field-grid">
