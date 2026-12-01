@@ -60,5 +60,5 @@ View at [localhost:5173](localhost:5173)
 
 ## Other trackers
 
-The calorie tracker, Nourish, lives in its own repository ([ayverlibes/nourish](https://github.com/ayverlibes/nourish)) at
+The Calorie Tracker lives in its own repository ([ayverlibes/nourish](https://github.com/ayverlibes/nourish)) at
 https://ayverlibes.github.io/nourish/, and every tracker is linked from the hub at https://ayverlibes.github.io/.
