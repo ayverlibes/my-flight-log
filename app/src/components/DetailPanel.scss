@@ -288,21 +288,14 @@
 }
 
 @media (max-width: 768px) {
-  /* the map buttons sit where the card docks; tuck them away while a card is open */
-  body:has(.detail) .globe-controls {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  /* docked at the bottom, over the stats sheet, so the globe above stays fully visible */
+  /* docked just above the map controls, leaving the globe visible */
   .detail {
     top: auto;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    left: 10px;
-    right: 10px;
+    bottom: calc(30vh + 64px);
+    left: 12px;
+    right: 12px;
     width: auto;
-    max-height: calc(30vh - 6px);
-    z-index: 20;
+    max-height: 36vh;
     padding: 12px 14px;
     border-radius: 14px;
 
