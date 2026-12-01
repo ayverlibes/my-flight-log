@@ -245,7 +245,7 @@ export function WeekCard({
       </div>
       <div className="legend">
         <span>
-          <i style={{ background: 'var(--accent)' }} /> Eaten
+          <i style={{ background: 'var(--eaten)' }} /> Eaten
         </span>
         <span>
           <i className="legend__line" /> Target

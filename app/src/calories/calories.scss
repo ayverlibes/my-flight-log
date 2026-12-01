@@ -15,18 +15,24 @@
   --track: rgba(255, 255, 255, 0.07);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 40px -16px rgba(0, 0, 0, 0.9);
 
-  --accent: #22e4ff; /* calories left */
+  /* One meaning per colour:
+     cyan   = calories left (and the app's actions)
+     white  = food eaten
+     orange = energy burned (dim = resting, bright = active)
+     blue → violet → magenta = macros; light blue = fiber
+     grey   = limits (sugar, sodium), red only when over */
+  --accent: #22e4ff;
   --on-accent: #001418;
-  --eaten: #b6ff3b;
-  --resting: #7c6bff;
+  --eaten: #f4f4f5;
+  --resting: #9a4a1f;
   --active: #ff7a2f;
 
-  --protein: #ff4d8d;
-  --carbs: #ffc93c;
-  --fat: #34e39b;
-  --fiber: #4d9fff;
-  --sugar: #c07cff;
-  --sodium: #8b9bb4;
+  --protein: #3d7dff;
+  --carbs: #8f6bff;
+  --fat: #d665f0;
+  --fiber: #7cc6ff;
+  --sugar: #6b6b76;
+  --sodium: #6b6b76;
   --over: #ff4545;
   --warn: #ff9a5c;
 }
@@ -274,15 +280,15 @@ button {
 /* ---------- numbers ---------- */
 
 .num {
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 
   &--hero {
-    font-size: 4.6rem;
-    font-weight: 200;
-    letter-spacing: -0.05em;
+    font-size: 4.4rem;
+    font-weight: 800;
+    letter-spacing: -0.055em;
     font-variant-numeric: proportional-nums;
   }
   &--md {
@@ -290,7 +296,6 @@ button {
   }
   &--sm {
     font-size: 1.25rem;
-    font-weight: 400;
   }
   &--muted {
     color: var(--ink-3);
@@ -368,14 +373,14 @@ button {
     margin-top: 10px;
     font-family: var(--mono);
     font-size: 0.72rem;
-    font-weight: 500;
+    font-weight: 700;
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--accent);
   }
   &__label {
     font-size: 0.85rem;
-    font-weight: 600;
+    font-weight: 700;
 
     small {
       display: block;
@@ -396,8 +401,8 @@ button {
     color: var(--ink-3);
 
     b {
-      font-weight: 500;
-      color: var(--ink-2);
+      font-weight: 700;
+      color: var(--ink);
     }
     .op {
       margin-right: 10px;
@@ -437,7 +442,7 @@ button {
 
   &__label {
     font-size: 0.82rem;
-    font-weight: 600;
+    font-weight: 700;
 
     small {
       display: block;
@@ -523,6 +528,7 @@ button {
   gap: 6px 14px;
   margin-top: 14px;
   font-size: 0.75rem;
+  font-weight: 600;
   color: var(--ink-2);
 
   span {
@@ -682,7 +688,7 @@ button {
 
     b {
       color: var(--ink);
-      font-weight: 600;
+      font-weight: 700;
     }
     small {
       color: var(--ink-3);
@@ -843,14 +849,14 @@ button {
     justify-items: center;
     height: 100%;
     font-size: 0.72rem;
+    font-weight: 700;
     color: var(--ink-3);
 
     &.on {
       color: var(--ink);
       font-weight: 600;
       .week__bar {
-        background: var(--accent);
-        box-shadow: 0 0 12px rgba(34, 228, 255, 0.4);
+        background: var(--eaten);
       }
     }
   }
@@ -867,7 +873,7 @@ button {
     max-width: 26px;
     min-height: 2px;
     border-radius: 8px 8px 3px 3px;
-    background: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.22);
     transition: height 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
   &__burn {

@@ -37,9 +37,10 @@ export default function Hero({ eaten, targets, burn, mode, day, note, onSaveBurn
     <section className="hero">
       <div className="hero__rings">
         <div className="hero__main">
-          <Ring value={eaten.kcal} max={b.budget} size={260} stroke={12} color="var(--accent)" glow label={`${Math.round(Math.abs(b.left))} calories ${over ? 'over' : 'left'}`}>
+          {/* the arc is what's left (cyan); when over budget it shows the overage in red */}
+          <Ring value={over ? Math.min(-b.left, b.budget) : b.left} max={b.budget} size={260} stroke={14} color={over ? 'var(--over)' : 'var(--accent)'} glow={!over} label={`${Math.round(Math.abs(b.left))} calories ${over ? 'over' : 'left'}`}>
             <span className="num num--hero">{fmt(Math.abs(b.left), 'kcal')}</span>
-            <span className="hero__caption">{over ? 'calories over' : 'calories left'}</span>
+            <span className="hero__caption" style={over ? { color: 'var(--over)' } : undefined}>{over ? 'calories over' : 'calories left'}</span>
           </Ring>
         </div>
 
@@ -47,7 +48,7 @@ export default function Hero({ eaten, targets, burn, mode, day, note, onSaveBurn
           <Ring value={eaten.kcal} max={scale} size={116} stroke={7} color="var(--eaten)" label={`${Math.round(eaten.kcal)} calories eaten`}>
             <span className="num num--md">{fmt(eaten.kcal, 'kcal')}</span>
           </Ring>
-          <div className="hero__label">
+          <div className="hero__label" style={{ color: 'var(--eaten)' }}>
             Eaten
             <small>goal {fmt(targets.kcal, 'kcal')}</small>
           </div>
@@ -72,7 +73,7 @@ export default function Hero({ eaten, targets, burn, mode, day, note, onSaveBurn
               <span className="num num--md num--muted">—</span>
             </Ring>
           )}
-          <div className="hero__label">
+          <div className="hero__label" style={{ color: 'var(--active)' }}>
             Burned
             {burn.total != null ? (
               <small>
@@ -140,7 +141,7 @@ export default function Hero({ eaten, targets, burn, mode, day, note, onSaveBurn
               <Ring value={eaten[k]} max={targets[k]} size={84} stroke={6} color={`var(--${k})`} label={`${LABEL[k]} ${Math.round(eaten[k])} of ${targets[k]} g`}>
                 <span className="num num--sm">{fmt(eaten[k], k)}</span>
               </Ring>
-              <div className="macro__label">
+              <div className="macro__label" style={{ color: `var(--${k})` }}>
                 {LABEL[k]}
                 <small>{left >= 0 ? `${fmt(left, k)} g to go` : `${fmt(-left, k)} g over`}</small>
               </div>
