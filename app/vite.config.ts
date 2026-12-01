@@ -36,6 +36,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png,svg,json}'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         cleanupOutdatedCaches: true,
+        // the calorie tracker is its own page, not part of the flight-log app shell
+        navigateFallbackDenylist: [/\/calories\//],
         runtimeCaching: [
           {
             // the logbook: always try for the latest, fall back to the saved copy offline
@@ -73,8 +75,12 @@ export default defineConfig({
     }),
   ],
   build: {
+    // two pages: the flight log (index.html) and the calorie tracker (calories/index.html)
+    rollupOptions: {
+      input: { main: 'index.html', calories: 'calories/index.html' },
+      output: { manualChunks: { maplibre: ['maplibre-gl'] } },
+    },
     // MapLibre is ~1 MB on its own; keep it in a separate, long-cached chunk
     chunkSizeWarningLimit: 1100,
-    rollupOptions: { output: { manualChunks: { maplibre: ['maplibre-gl'] } } },
   },
 });

@@ -161,3 +161,5 @@ cython_debug/
 
 # Custom
 .DS_Store
+# app source folders named lib/ (the Python "lib/" rule above is for build output)
+!app/src/**/lib/
