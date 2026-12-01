@@ -25,12 +25,33 @@ const SELECTED = '#f59e0b';
  * The bottom sheet covers the lower 28% of the screen. Centre the globe a little above the middle of
  * the visible part, and size it to fit, so it never runs under the stats on short or narrow screens.
  */
-const SHEET = 0.28;
-const LIFT = 0.06; // extra space below the globe, as a share of the screen height
-const globePadding = () => ({ top: 0, left: 0, right: 0, bottom: Math.round(window.innerHeight * (SHEET + LIFT)) });
-function homeView(center: [number, number] = [-35, 32]) {
+/**
+ * The free area for the globe: below the title (phones only; on wider screens the title sits to the
+ * side) and above the bottom sheet, or above the map buttons on phones, where they sit just over the
+ * sheet. Measured from the page so the iPhone status bar and notch are accounted for.
+ */
+function globeArea() {
   const h = window.innerHeight, w = window.innerWidth;
-  const diameter = Math.min(h * 0.6, w * 0.82);
+  const narrow = w <= 768;
+  const sheetTop = h * (narrow ? 0.7 : 0.72); // matches .sheet { margin-top } in App.scss
+  let top = 0;
+  let bottom = sheetTop;
+  if (narrow) {
+    const brand = document.querySelector('.brand')?.getBoundingClientRect();
+    const controls = document.querySelector('.globe-controls')?.getBoundingClientRect();
+    if (brand) top = brand.bottom + 8;
+    if (controls && controls.top > top) bottom = Math.min(bottom, controls.top - 8);
+  }
+  const height = Math.max(120, bottom - top);
+  return {
+    padding: { top: Math.round(top), left: 0, right: 0, bottom: Math.round(h - top - height) },
+    diameter: Math.min(height * (narrow ? 0.94 : 0.86), w * (narrow ? 0.9 : 0.82)),
+  };
+}
+const globePadding = () => globeArea().padding;
+
+function homeView(center: [number, number] = [-35, 32]) {
+  const { diameter } = globeArea();
   // at zoom z the globe is 512·2^z / π pixels across; MapLibre enlarges it by 1/cos(latitude)
   // when centred away from the equator, so take that back off
   const latFix = Math.log2(Math.cos((center[1] * Math.PI) / 180));
@@ -96,6 +117,9 @@ export default function GlobeMap(props: GlobeMapProps) {
   });
   const [terrain, setTerrain] = useState(false);
   const spinning = useRef(true);
+  // becomes true once OpenFreeMap tiles arrive (see applyTheme)
+  const detail = useRef(false);
+  const themeRef = useRef<Theme>('map');
   // keep the latest callbacks for map event handlers registered once
   const handlers = useRef(props);
   handlers.current = props;
@@ -117,6 +141,15 @@ export default function GlobeMap(props: GlobeMapProps) {
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 
     const hover = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'map-tooltip', offset: 12 });
+
+    // switch to the exact OpenStreetMap coastline as soon as its tiles actually load
+    const onData = (e: maplibregl.MapSourceDataEvent) => {
+      if (e.sourceId !== 'omt' || !e.tile || detail.current) return;
+      detail.current = true;
+      applyTheme(map, themeRef.current, true);
+      map.off('sourcedata', onData);
+    };
+    map.on('sourcedata', onData);
 
     map.on('load', () => {
       loadOutlines(map).catch((e) => console.error('Could not load country outlines', e));
@@ -266,7 +299,7 @@ export default function GlobeMap(props: GlobeMapProps) {
     const map = mapRef.current;
     if (!map || !ready || !spinning.current) return;
     const [lon, lat] = homeKey.split(',').map(Number);
-    map.easeTo({ ...homeView([lon, lat]), duration: 1200 });
+    map.easeTo({ ...homeView([lon, lat]), padding: globePadding(), duration: 1200 });
   }, [homeKey, ready]);
 
   // ---- selection highlight + camera ----
@@ -303,7 +336,8 @@ export default function GlobeMap(props: GlobeMapProps) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    applyTheme(map, theme);
+    themeRef.current = theme;
+    applyTheme(map, theme, detail.current);
     try {
       localStorage.setItem('globe-theme', theme);
     } catch {
@@ -326,7 +360,7 @@ export default function GlobeMap(props: GlobeMapProps) {
 
   function resetView() {
     props.onClearSelection();
-    mapRef.current?.flyTo({ ...homeView(props.home), pitch: 0, bearing: 0, duration: 2000 });
+    mapRef.current?.flyTo({ ...homeView(props.home), padding: globePadding(), pitch: 0, bearing: 0, duration: 2000 });
   }
 
   return (

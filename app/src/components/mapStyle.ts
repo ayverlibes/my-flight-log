@@ -124,6 +124,7 @@ const THEMED: [layer: string, prop: string, key: keyof Palette][] = [
   ['ne-coast-glow', 'line-color', 'coast'],
   ['ne-coast', 'line-color', 'coast'],
   ['ne-borders', 'line-color', 'border'],
+  ['omt-ocean', 'fill-color', 'water'],
   ['omt-water', 'fill-color', 'water'],
   ['omt-park', 'fill-color', 'park'],
   ['omt-wood', 'fill-color', 'park'],
@@ -152,12 +153,21 @@ const THEMED: [layer: string, prop: string, key: keyof Palette][] = [
   ['airports', 'circle-stroke-color', 'airportStroke'],
 ];
 
-export function applyTheme(map: MlMap, theme: Theme) {
+/** Zoom where the detailed OpenStreetMap coastline takes over from the bundled outlines. */
+export const DETAIL_ZOOM = 4.5;
+
+/**
+ * @param detail true once OpenFreeMap tiles are loading. Zoomed in, land is then the background and
+ *   the ocean comes from OpenStreetMap, so islands and coastlines are exact; zoomed out, the bundled
+ *   outlines draw the land. Without detail tiles the bundled outlines are used at every zoom.
+ */
+export function applyTheme(map: MlMap, theme: Theme, detail = false) {
   const p = PALETTES[theme];
   for (const [layer, prop, key] of THEMED) {
     if (!map.getLayer(layer)) continue;
     map.setPaintProperty(layer, prop, p[key]);
   }
+  if (detail) map.setPaintProperty('background', 'background-color', ['step', ['zoom'], p.water, DETAIL_ZOOM, p.land]);
   // airports keep the "selected" highlight
   if (map.getLayer('airports')) {
     map.setPaintProperty('airports', 'circle-color', ['case', ['==', ['get', 'selected'], 1], '#f59e0b', p.airport]);
@@ -182,7 +192,7 @@ const FONT_BOLD = ['Noto Sans Bold'];
 const FONT_ITALIC = ['Noto Sans Italic'];
 const NAME: ExpressionSpecification = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name']];
 // Natural Earth outlines fade out once the detailed OpenStreetMap layers take over
-const fade = (max: number): ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], 4, max, 6, 0];
+const fade = (max: number): ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], 3.8, max, 4.5, 0];
 
 function layers(p: Palette): LayerSpecification[] {
   const omt = { source: 'omt' } as const;
@@ -199,7 +209,13 @@ function layers(p: Palette): LayerSpecification[] {
     { id: 'omt-ice', type: 'fill', ...omt, 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'ice'],
       paint: { 'fill-color': p.ice, 'fill-opacity': 0.8 } },
     { id: 'omt-park', type: 'fill', ...omt, 'source-layer': 'park', minzoom: 6, paint: { 'fill-color': p.park } },
-    { id: 'omt-water', type: 'fill', ...omt, 'source-layer': 'water', paint: { 'fill-color': p.water } },
+    // open sea: only when zoomed in, where it gives the exact coastline (the bundled outlines draw it further out;
+    // drawing both made islands and coasts disagree)
+    { id: 'omt-ocean', type: 'fill', ...omt, 'source-layer': 'water', minzoom: DETAIL_ZOOM,
+      filter: ['==', ['get', 'class'], 'ocean'], paint: { 'fill-color': p.water } },
+    // lakes, rivers and bays at every zoom
+    { id: 'omt-water', type: 'fill', ...omt, 'source-layer': 'water',
+      filter: ['!=', ['get', 'class'], 'ocean'], paint: { 'fill-color': p.water } },
     // shaded relief, shown with 3D terrain
     { id: 'hillshade', type: 'hillshade', source: 'terrain', layout: { visibility: 'none' },
       paint: { 'hillshade-exaggeration': 0.35, 'hillshade-shadow-color': 'rgba(0,0,0,0.35)', 'hillshade-highlight-color': 'rgba(255,255,255,0.25)' } },
@@ -228,7 +244,7 @@ function layers(p: Palette): LayerSpecification[] {
       filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk']]],
       layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: { 'line-color': p.highway, 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 5, 0.5, 16, 14] } },
-    { id: 'omt-country', type: 'line', ...omt, 'source-layer': 'boundary', minzoom: 5,
+    { id: 'omt-country', type: 'line', ...omt, 'source-layer': 'boundary', minzoom: DETAIL_ZOOM,
       filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
       layout: { 'line-join': 'round' },
       paint: { 'line-color': p.border, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1, 12, 2.5] } },
