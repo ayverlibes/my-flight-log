@@ -13,7 +13,7 @@ export default defineConfig({
     // Installable app ("Add to Home Screen") with offline support
     VitePWA({
       registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      injectRegister: false, // registered in main.tsx, which reloads into new versions right away
       includeAssets: ['icons/apple-touch-icon.png'],
       manifest: {
         name: 'My Flight Log',

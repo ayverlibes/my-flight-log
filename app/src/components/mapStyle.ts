@@ -156,18 +156,21 @@ const THEMED: [layer: string, prop: string, key: keyof Palette][] = [
 /** Zoom where the detailed OpenStreetMap coastline takes over from the bundled outlines. */
 export const DETAIL_ZOOM = 4.5;
 
+/** Zoomed out: water with the bundled land outlines on it. Zoomed in: land, with OpenStreetMap's exact sea on it. */
+const backgroundColor = (p: Palette, outlinesOnly: boolean): string | ExpressionSpecification =>
+  outlinesOnly ? p.water : ['step', ['zoom'], p.water, DETAIL_ZOOM, p.land];
+
 /**
- * @param detail true once OpenFreeMap tiles are loading. Zoomed in, land is then the background and
- *   the ocean comes from OpenStreetMap, so islands and coastlines are exact; zoomed out, the bundled
- *   outlines draw the land. Without detail tiles the bundled outlines are used at every zoom.
+ * @param outlinesOnly true only if OpenFreeMap can't be reached at all: then the bundled outlines
+ *   draw the land at every zoom instead of OpenStreetMap's coastline.
  */
-export function applyTheme(map: MlMap, theme: Theme, detail = false) {
+export function applyTheme(map: MlMap, theme: Theme, outlinesOnly = false) {
   const p = PALETTES[theme];
   for (const [layer, prop, key] of THEMED) {
     if (!map.getLayer(layer)) continue;
     map.setPaintProperty(layer, prop, p[key]);
   }
-  if (detail) map.setPaintProperty('background', 'background-color', ['step', ['zoom'], p.water, DETAIL_ZOOM, p.land]);
+  map.setPaintProperty('background', 'background-color', backgroundColor(p, outlinesOnly));
   // airports keep the "selected" highlight
   if (map.getLayer('airports')) {
     map.setPaintProperty('airports', 'circle-color', ['case', ['==', ['get', 'selected'], 1], '#f59e0b', p.airport]);
@@ -197,7 +200,8 @@ const fade = (max: number): ExpressionSpecification => ['interpolate', ['linear'
 function layers(p: Palette): LayerSpecification[] {
   const omt = { source: 'omt' } as const;
   return [
-    { id: 'background', type: 'background', paint: { 'background-color': p.water } },
+    { id: 'background', type: 'background', paint: { 'background-color': backgroundColor(p, false) } },
+    // the bundled outlines only draw land while zoomed out (zoomed in, land is the background)
 
     // --- always-available outlines (Natural Earth) ---
     { id: 'ne-land', type: 'fill', source: 'ne-land', paint: { 'fill-color': p.land, 'fill-antialias': true } },

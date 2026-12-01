@@ -117,8 +117,10 @@ export default function GlobeMap(props: GlobeMapProps) {
   });
   const [terrain, setTerrain] = useState(false);
   const spinning = useRef(true);
-  // becomes true once OpenFreeMap tiles arrive (see applyTheme)
-  const detail = useRef(false);
+  // OpenFreeMap status: any tile loaded → fine; errors before that → it's unreachable,
+  // so fall back to drawing land from the bundled outlines at every zoom (see applyTheme)
+  const omtLoaded = useRef(false);
+  const outlinesOnly = useRef(false);
   const themeRef = useRef<Theme>('map');
   // keep the latest callbacks for map event handlers registered once
   const handlers = useRef(props);
@@ -144,12 +146,22 @@ export default function GlobeMap(props: GlobeMapProps) {
 
     // switch to the exact OpenStreetMap coastline as soon as its tiles actually load
     const onData = (e: maplibregl.MapSourceDataEvent) => {
-      if (e.sourceId !== 'omt' || !e.tile || detail.current) return;
-      detail.current = true;
-      applyTheme(map, themeRef.current, true);
+      if (e.sourceId !== 'omt' || !e.tile) return;
+      omtLoaded.current = true;
+      if (outlinesOnly.current) {
+        outlinesOnly.current = false; // it came back
+        applyTheme(map, themeRef.current, false);
+      }
       map.off('sourcedata', onData);
     };
     map.on('sourcedata', onData);
+    map.on('error', (e) => {
+      const sourceId = (e as unknown as { sourceId?: string }).sourceId;
+      if (sourceId !== 'omt' || omtLoaded.current || outlinesOnly.current) return;
+      outlinesOnly.current = true;
+      if (map.getLayer('background')) applyTheme(map, themeRef.current, true);
+      map.on('sourcedata', onData); // switch back if it starts working
+    });
 
     map.on('load', () => {
       loadOutlines(map).catch((e) => console.error('Could not load country outlines', e));
@@ -337,7 +349,7 @@ export default function GlobeMap(props: GlobeMapProps) {
     const map = mapRef.current;
     if (!map || !ready) return;
     themeRef.current = theme;
-    applyTheme(map, theme, detail.current);
+    applyTheme(map, theme, outlinesOnly.current);
     try {
       localStorage.setItem('globe-theme', theme);
     } catch {
