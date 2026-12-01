@@ -140,6 +140,29 @@ export default function GlobeMap(props: GlobeMapProps) {
     const pad = () => map.setPadding(globePadding());
     pad();
     window.addEventListener('resize', pad);
+
+    // Selecting a flight or airport zooms in with a tilt. When you zoom back out yourself, ease the tilt
+    // back to flat so the globe settles exactly where it started instead of sitting tilted and lower.
+    // (MapLibre doesn't mark wheel/pinch zoom steps as user-made, so watch the gestures directly.)
+    let gestureAt = 0;
+    let zoomOutFrom: { zoom: number; pitch: number } | null = null;
+    const onGesture = () => {
+      const now = Date.now();
+      if (now - gestureAt > 600) zoomOutFrom = { zoom: map.getZoom(), pitch: map.getPitch() };
+      gestureAt = now;
+    };
+    const el = map.getContainer();
+    for (const type of ['wheel', 'touchstart', 'touchmove', 'dblclick']) el.addEventListener(type, onGesture, { passive: true, capture: true });
+    el.querySelector('.maplibregl-ctrl-top-right')?.addEventListener('click', onGesture, { capture: true });
+    map.on('zoom', () => {
+      if (!zoomOutFrom || zoomOutFrom.pitch === 0 || Date.now() - gestureAt > 1200) return;
+      const z = map.getZoom();
+      if (z >= zoomOutFrom.zoom) return; // zooming in: leave the tilt alone
+      const flat = homeView([map.getCenter().lng, map.getCenter().lat]).zoom;
+      const span = zoomOutFrom.zoom - flat;
+      const t = span > 0.05 ? Math.min(1, Math.max(0, (z - flat) / span)) : 0;
+      map.setPitch(zoomOutFrom.pitch * t);
+    });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 
     const hover = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'map-tooltip', offset: 12 });
