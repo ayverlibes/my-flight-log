@@ -50,6 +50,14 @@ function globeArea() {
 }
 const globePadding = () => globeArea().padding;
 
+/**
+ * Turn the globe so a point faces the viewer, without moving it on screen: the zoom, tilt and framing
+ * stay exactly as they are (selecting a flight or an airport shouldn't make the globe jump or shrink).
+ */
+function faceToward(map: maplibregl.Map, lon: number, lat: number) {
+  map.easeTo({ center: [lon, lat], padding: globePadding(), duration: 1400, essential: true });
+}
+
 function homeView(center: [number, number] = [-35, 32]) {
   const { diameter } = globeArea();
   // at zoom z the globe is 512·2^z / π pixels across; MapLibre enlarges it by 1/cos(latitude)
@@ -322,7 +330,7 @@ export default function GlobeMap(props: GlobeMapProps) {
     if (selectedFlight) {
       spinning.current = false;
       const [mLon, mLat] = selectedFlight.path[Math.floor(selectedFlight.path.length / 2)];
-      map.flyTo({ center: [wrapLon(mLon), mLat], zoom: zoomForDistance(selectedFlight.distance), pitch: 25, bearing: 0, duration: 2200, essential: true });
+      faceToward(map, wrapLon(mLon), mLat);
     }
   }, [selectedFlight, ready]);
 
@@ -331,8 +339,8 @@ export default function GlobeMap(props: GlobeMapProps) {
     if (!map || !ready || !selectedAirport || !airports[selectedAirport]) return;
     spinning.current = false;
     const a = airports[selectedAirport];
-    map.flyTo({ center: [a.lon, a.lat], zoom: terrain ? 11 : 7, pitch: terrain ? 65 : 35, duration: 2600, essential: true });
-  }, [selectedAirport, airports, ready, terrain]);
+    faceToward(map, a.lon, a.lat);
+  }, [selectedAirport, airports, ready]);
 
   // follow the plane while replaying
   const replayLeg = replay ? flights[replay.index] : undefined;
