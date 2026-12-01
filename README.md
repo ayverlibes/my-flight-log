@@ -58,21 +58,7 @@ yarn run dev
 ```
 View at [localhost:5173](localhost:5173)
 
-## Nourish — calorie tracker (`/calories/`)
+## Other trackers
 
-A second page on the same site (`app/calories/index.html`, code in `app/src/calories/`): a black, open board for the day’s food: calories left up top, eaten and burned beside it.
-
-- **Log food** with the + button: search the built-in basics, **USDA FoodData Central** and **Open Food Facts**, or enter nutrition by hand.
-  Log by servings or grams, into breakfast / lunch / dinner / snacks. Tap any entry to change or remove it.
-- **Remembers foods**: everything you log lands in **My foods** (star favourites) for one-tap logging next time.
-- **Calories left = projected burn − target deficit − eaten.** Projected burn is a full day of resting energy (the highest
-  reading from the past week in Apple Health, or today's pace, or a profile estimate) plus the active energy earned so far.
-  A fixed "goal + exercise" mode is in Settings for anyone not using Apple Health.
-- **Calories and macros** against daily targets (protein, carbs, fat, fiber, plus sugar and sodium limits), and a 7-day view.
-- **Fill the gaps**: suggests foods (yours first) that close the remaining protein / fiber gap without blowing the calorie budget.
-- **Apple Health**: an iPhone Shortcut sends the day's Resting and Active Energy to the page
-  (`…/calories/#health?date=YYYY-MM-DD&resting=…&active=…&steps=…`); the Energy card compares eaten vs burned.
-  Step-by-step instructions are in the app under **Settings → Apple Health**. Numbers can also be typed in.
-- **Saved to GitHub, privately**: data is kept on the device and, once a fine-grained token (Contents: read & write on that
-  repo only) is added under **Settings → Sync & data**, saved as `calories.json` in the private repository
-  `my-tracker-data` and merged across devices. The site is public; the log is not.
+The calorie tracker, Nourish, lives in its own repository ([ayverlibes/nourish](https://github.com/ayverlibes/nourish)) at
+https://ayverlibes.github.io/nourish/, and every tracker is linked from the hub at https://ayverlibes.github.io/.
