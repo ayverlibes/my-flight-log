@@ -161,7 +161,11 @@ export default function GlobeMap(props: GlobeMapProps) {
       const flat = homeView([map.getCenter().lng, map.getCenter().lat]).zoom;
       const span = zoomOutFrom.zoom - flat;
       const t = span > 0.05 ? Math.min(1, Math.max(0, (z - flat) / span)) : 0;
-      map.setPitch(zoomOutFrom.pitch * t);
+      // Change the tilt on the camera directly: map.setPitch() starts a new camera move, which cancels the
+      // pinch or scroll in progress (zooming out after selecting a flight barely moved on phones).
+      const tr = (map as unknown as { transform: { setPitch(p: number): void } }).transform;
+      tr.setPitch(zoomOutFrom.pitch * t);
+      map.triggerRepaint();
     });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 
