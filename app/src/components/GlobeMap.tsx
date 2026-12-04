@@ -145,10 +145,14 @@ export default function GlobeMap(props: GlobeMapProps) {
     // back to flat so the globe settles exactly where it started instead of sitting tilted and lower.
     // (MapLibre doesn't mark wheel/pinch zoom steps as user-made, so watch the gestures directly.)
     let gestureAt = 0;
-    let zoomOutFrom: { zoom: number; pitch: number } | null = null;
+    let zoomOutFrom: { zoom: number; pitch: number; flat: number } | null = null;
     const onGesture = () => {
       const now = Date.now();
-      if (now - gestureAt > 600) zoomOutFrom = { zoom: map.getZoom(), pitch: map.getPitch() };
+      // measure once per gesture: homeView() reads the page layout, too costly to repeat every frame
+      if (now - gestureAt > 600) {
+        const pitch = map.getPitch();
+        zoomOutFrom = { zoom: map.getZoom(), pitch, flat: pitch ? homeView([map.getCenter().lng, map.getCenter().lat]).zoom : 0 };
+      }
       gestureAt = now;
     };
     const el = map.getContainer();
@@ -158,7 +162,7 @@ export default function GlobeMap(props: GlobeMapProps) {
       if (!zoomOutFrom || zoomOutFrom.pitch === 0 || Date.now() - gestureAt > 1200) return;
       const z = map.getZoom();
       if (z >= zoomOutFrom.zoom) return; // zooming in: leave the tilt alone
-      const flat = homeView([map.getCenter().lng, map.getCenter().lat]).zoom;
+      const flat = zoomOutFrom.flat;
       const span = zoomOutFrom.zoom - flat;
       const t = span > 0.05 ? Math.min(1, Math.max(0, (z - flat) / span)) : 0;
       // Change the tilt on the camera directly: map.setPitch() starts a new camera move, which cancels the
@@ -340,6 +344,20 @@ export default function GlobeMap(props: GlobeMapProps) {
     const [lon, lat] = homeKey.split(',').map(Number);
     map.easeTo({ ...homeView([lon, lat]), padding: globePadding(), duration: 1200 });
   }, [homeKey, ready]);
+
+  // ---- closing a flight or airport card: go back out to the usual globe view ----
+  // (selecting zooms in a long way; without this you had to pinch or scroll all the way back out by hand)
+  const hadSelection = useRef(false);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const selected = !!selectedFlight || !!selectedAirport;
+    if (hadSelection.current && !selected && !replay) {
+      const c = map.getCenter();
+      map.easeTo({ ...homeView([c.lng, c.lat]), padding: globePadding(), pitch: 0, bearing: 0, duration: 1100, essential: true });
+    }
+    hadSelection.current = selected;
+  }, [selectedFlight, selectedAirport, replay, ready]);
 
   // ---- selection highlight + camera ----
   useEffect(() => {
